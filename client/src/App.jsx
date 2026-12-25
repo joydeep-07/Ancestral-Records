@@ -12,7 +12,6 @@ import PersonDrawer from './components/PersonDrawer.jsx';
 import PersonFormModal from './components/PersonFormModal.jsx';
 import InviteEmailModal from './components/InviteEmailModal.jsx';
 import DataAndAdminModal from './components/DataAndAdminModal.jsx';
-import AssistantSidebar from './components/AssistantSidebar.jsx';
 
 export default function App() {
   const { user, setUser, loading, logout, refreshMe } = useAuth();
@@ -27,7 +26,7 @@ export default function App() {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteTarget, setInviteTarget] = useState(null);
   const [dataModalOpen, setDataModalOpen] = useState(false);
-  const [assistantOpen, setAssistantOpen] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
   const [toast, setToast] = useState(null);
 
   const showToast = useCallback((message, type = 'success') => {
@@ -58,7 +57,7 @@ export default function App() {
       setChecklists([]);
       setSelectedPersonId(null);
       setRootPersonId(null);
-      setAssistantOpen(false);
+      setNavOpen(false);
     }
   }, [user, loadWorkspaceData]);
 
@@ -172,39 +171,27 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex bg-[#121212] text-[#e8e8e8]">
-      {/* Collapsible Left AI Family Assistant Sidebar */}
-      <AssistantSidebar
-        open={assistantOpen}
-        onClose={() => setAssistantOpen(false)}
+    <div className="min-h-screen flex flex-col md:flex-row bg-[#121212] text-[#e8e8e8]">
+      {/* Collapsible Left Navigation Sidepanel (contracts main page smoothly on desktop) */}
+      <Navbar
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
         user={user}
         peopleCount={people.length}
-        onSelectPersonId={(id) => {
-          setSelectedPersonId(id);
-          if (window.innerWidth < 768) {
-            setAssistantOpen(false);
-          }
+        open={navOpen}
+        onToggle={() => setNavOpen((prev) => !prev)}
+        onCloseMobile={() => setNavOpen(false)}
+        onAddPerson={() => setFormState({ open: true, mode: 'new', target: null })}
+        onOpenInvite={() => {
+          setInviteTarget(null);
+          setInviteOpen(true);
         }}
+        onOpenDataModal={() => setDataModalOpen(true)}
+        onLogout={logout}
       />
 
-      {/* Main Workspace (smoothly contracts/expands with desktop sidebar) */}
-      <div className="flex-1 min-w-0 flex flex-col">
-        <Navbar
-          activeTab={activeTab}
-          setActiveTab={setActiveTab}
-          user={user}
-          peopleCount={people.length}
-          assistantOpen={assistantOpen}
-          onToggleAssistant={() => setAssistantOpen((prev) => !prev)}
-          onAddPerson={() => setFormState({ open: true, mode: 'new', target: null })}
-          onOpenInvite={() => {
-            setInviteTarget(null);
-            setInviteOpen(true);
-          }}
-          onOpenDataModal={() => setDataModalOpen(true)}
-          onLogout={logout}
-        />
-
+      {/* Main Workspace (smoothly contracts/expands to accommodate sidepanel) */}
+      <div className="flex-1 min-w-0 flex flex-col min-h-0">
         <main className="flex-1 min-w-0">
           {dataLoading && people.length === 0 ? (
             <div className="flex items-center justify-center h-80 text-xs text-[#7f7f7f]">

@@ -9,7 +9,6 @@ import peopleRoutes from './routes/people.js';
 import checklistRoutes from './routes/checklists.js';
 import dataRoutes from './routes/data.js';
 import userRoutes from './routes/users.js';
-import assistantRoutes from './routes/assistant.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 export function createApp() {
@@ -53,7 +52,6 @@ export function createApp() {
   app.use('/api/people', peopleRoutes);
   app.use('/api/checklists', checklistRoutes);
   app.use('/api/users', userRoutes);
-  app.use('/api/assistant', assistantRoutes);
   app.use('/api', dataRoutes);
 
   app.use('/api', (_req, res) => {

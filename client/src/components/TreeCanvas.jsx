@@ -566,7 +566,7 @@ export default function TreeCanvas({
 
   if (people.length === 0) {
     return (
-      <div className="p-4 sm:p-8 mindmap-canvas-bg min-h-[calc(100vh-4rem)] flex items-center justify-center">
+      <div className="p-4 sm:p-8 mindmap-canvas-bg min-h-[calc(100vh-3.5rem)] md:min-h-screen flex items-center justify-center">
         <div className="mindmap-card p-10 max-w-md mx-auto text-center animate-fade-slide">
           <div className="w-12 h-12 rounded-2xl bg-white/[0.05] text-[#f5c147] flex items-center justify-center mx-auto mb-4 border border-white/10">
             <Users className="w-6 h-6" />
@@ -597,13 +597,11 @@ export default function TreeCanvas({
   const hoveredNode = hoveredId ? layout.nodes.find((n) => n.id === hoveredId) || null : null;
 
   return (
-    <div className="flex flex-col h-[calc(100vh-4.1rem)] md:h-[calc(100vh-4.05rem)] mindmap-canvas-bg relative overflow-hidden">
+    <div className="flex flex-col h-[calc(100vh-3.5rem)] md:h-screen mindmap-canvas-bg relative overflow-hidden">
       {/* Subtle top-left title & minimalist floating toolbar */}
       <div className="z-20 px-5 sm:px-7 pt-4 pb-2 flex flex-wrap items-center justify-between gap-3 pointer-events-none">
         <div className="flex flex-wrap items-center gap-2.5 pointer-events-auto">
-          <span className="text-[13px] font-semibold tracking-tight text-[#e8e8e8] select-none mr-1">
-            Family Map
-          </span>
+         
 
           {/* Search */}
           <div className="relative bg-[#181818]/90 backdrop-blur-md rounded-lg border border-white/[0.09] focus-within:border-[#f5c147]/40 transition">
