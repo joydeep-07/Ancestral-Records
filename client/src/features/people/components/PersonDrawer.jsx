@@ -1,3 +1,4 @@
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   X,
   Edit3,
@@ -17,7 +18,17 @@ import { createPeopleMap, formatGender, getRelationship } from '../../../utils/i
 import { InviteStatusBadge, VerificationBadge } from '../../../components/common/StatusBadge.jsx';
 import { ConnectionList, InfoRow } from './PersonDrawerSections.jsx';
 
-export default function PersonDrawer({
+const DRAWER_EASE = [0.22, 1, 0.36, 1];
+
+export default function PersonDrawer({ person, ...props }) {
+  return (
+    <AnimatePresence>
+      {person && <PersonDrawerPanel key="person-drawer" person={person} {...props} />}
+    </AnimatePresence>
+  );
+}
+
+function PersonDrawerPanel({
   person,
   people,
   subjectId,
@@ -31,8 +42,6 @@ export default function PersonDrawer({
   onSelectPerson,
   onSetAsRoot,
 }) {
-  if (!person) return null;
-
   const peopleMap = createPeopleMap(people);
   const pid = String(person._id);
   const isSelf = pid === String(subjectId);
@@ -54,11 +63,21 @@ export default function PersonDrawer({
 
   return (
     <div className="fixed inset-0 z-40 flex justify-end">
-      <div
-        className="absolute inset-0 bg-[var(--bg-backdrop)] backdrop-blur-[2px]"
+      <motion.div
+        className="absolute inset-0 bg-black/10 backdrop-blur-[3px]"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.25, ease: DRAWER_EASE }}
         onClick={onClose}
       />
-      <aside className="relative z-10 w-full max-w-md bg-[var(--bg-secondary)] h-full shadow-[var(--shadow-floating)] border-l border-[var(--border-secondary)] flex flex-col overflow-hidden animate-drawer-in">
+      <motion.aside
+        className="relative z-10 w-full max-w-md bg-[var(--bg-secondary)] h-full shadow-[var(--shadow-floating)] border-l border-[var(--border-secondary)] flex flex-col overflow-hidden"
+        initial={{ x: '100%' }}
+        animate={{ x: 0 }}
+        exit={{ x: '100%' }}
+        transition={{ duration: 0.32, ease: DRAWER_EASE }}
+      >
         {/* Header */}
         <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] px-6 py-5 border-b border-[var(--border-secondary)] flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -234,7 +253,7 @@ export default function PersonDrawer({
             </button>
           )}
         </div>
-      </aside>
+      </motion.aside>
     </div>
   );
 }
