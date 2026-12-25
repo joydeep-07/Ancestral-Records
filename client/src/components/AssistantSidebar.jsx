@@ -33,13 +33,13 @@ function renderInlineMarkdown(text) {
     const token = match[0];
     if (token.startsWith('**') && token.endsWith('**')) {
       parts.push(
-        <strong key={key++} className="font-semibold text-[#1f4037]">
+        <strong key={key++} className="font-semibold text-[#f5f5f5]">
           {token.slice(2, -2)}
         </strong>
       );
     } else if (token.startsWith('*') && token.endsWith('*')) {
       parts.push(
-        <em key={key++} className="italic">
+        <em key={key++} className="italic text-[#d4d4d4]">
           {token.slice(1, -1)}
         </em>
       );
@@ -47,7 +47,7 @@ function renderInlineMarkdown(text) {
       parts.push(
         <code
           key={key++}
-          className="px-1 py-0.5 rounded bg-[#f2ece1] text-[#1f4037] text-[11px] font-mono"
+          className="px-1 py-0.5 rounded bg-white/[0.08] text-[#f5c147] text-[11px] font-mono"
         >
           {token.slice(1, -1)}
         </code>
@@ -117,13 +117,13 @@ function FormattedReply({ content }) {
       blocks.push(
         <div
           key={`tbl-${keyBase}`}
-          className="my-2 overflow-x-auto rounded-lg border border-[#e6ddd0]"
+          className="my-2 overflow-x-auto rounded-lg border border-white/[0.08]"
         >
           <table className="w-full text-left border-collapse text-[11px]">
-            <thead className="bg-[#f2ece1] text-[#1f4037]">
+            <thead className="bg-[#141414] text-[#f5c147]">
               <tr>
                 {headers.map((h, i) => (
-                  <th key={i} className="px-2 py-1.5 font-semibold border-b border-[#e6ddd0]">
+                  <th key={i} className="px-2 py-1.5 font-semibold border-b border-white/[0.08]">
                     {renderInlineMarkdown(h)}
                   </th>
                 ))}
@@ -131,9 +131,9 @@ function FormattedReply({ content }) {
             </thead>
             <tbody>
               {bodyRows.map((row, rIdx) => (
-                <tr key={rIdx} className="border-b border-[#e6ddd0]/60 last:border-b-0">
+                <tr key={rIdx} className="border-b border-white/[0.05] last:border-b-0">
                   {row.map((cell, cIdx) => (
-                    <td key={cIdx} className="px-2 py-1.5 align-top">
+                    <td key={cIdx} className="px-2 py-1.5 align-top text-[#d4d4d4]">
                       {renderInlineMarkdown(cell)}
                     </td>
                   ))}
@@ -177,7 +177,7 @@ function FormattedReply({ content }) {
     } else if (headingMatch) {
       flushList(idx);
       blocks.push(
-        <p key={`h-${idx}`} className="font-semibold text-[#1f4037] mt-2 mb-0.5">
+        <p key={`h-${idx}`} className="font-semibold text-[#f3f3f3] mt-2 mb-0.5">
           {renderInlineMarkdown(headingMatch[1])}
         </p>
       );
@@ -372,21 +372,21 @@ export default function AssistantSidebar({
   }
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-[#faf7f2] border-r border-[#e6ddd0] select-text">
+    <div className="flex flex-col h-full bg-[#141414] border-r border-white/[0.08] select-text">
       {/* Sidebar Header — matches Navbar h-16 for seamless top alignment */}
-      <div className="h-16 shrink-0 px-4 bg-[#1f4037] text-[#faf7f2] border-b border-[#9a6b2f]/30 flex items-center justify-between gap-2">
+      <div className="h-16 shrink-0 px-4 bg-[#181818] text-[#f3f3f3] border-b border-white/[0.07] flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-[#9a6b2f]/25 border border-[#9a6b2f]/50 text-[#f6efe4] flex items-center justify-center shrink-0">
-            <Sparkles className="w-4 h-4" />
+          <div className="w-8 h-8 rounded-xl mindmap-root-pill text-[#f5c147] flex items-center justify-center shrink-0">
+            <Sparkles className="w-3.5 h-3.5" />
           </div>
           <div className="min-w-0">
-            <h2 className="font-display text-xl font-semibold leading-none truncate">
+            <h2 className="text-[15px] font-semibold tracking-tight leading-none truncate text-[#f3f3f3]">
               Family Assistant
             </h2>
-            <p className="text-[10px] text-[#d6c7a9] mt-0.5 truncate flex items-center gap-1.5">
+            <p className="text-[10px] text-[#8f8f8f] mt-1 truncate flex items-center gap-1.5">
               <span
                 className={`inline-block w-1.5 h-1.5 rounded-full shrink-0 ${
-                  status.configured ? 'bg-emerald-400' : 'bg-amber-400'
+                  status.configured ? 'bg-[#6ee7b7]' : 'bg-[#f5c147]'
                 }`}
               />
               {status.configured
@@ -403,7 +403,7 @@ export default function AssistantSidebar({
               onClick={handleResetChat}
               title="New conversation"
               aria-label="New conversation"
-              className="w-8 h-8 rounded-lg text-[#d6c7a9] hover:text-[#faf7f2] hover:bg-white/10 flex items-center justify-center transition cursor-pointer"
+              className="w-8 h-8 rounded-lg text-[#8c8c8c] hover:text-white hover:bg-white/[0.08] flex items-center justify-center transition cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
@@ -413,7 +413,7 @@ export default function AssistantSidebar({
             onClick={onClose}
             title="Collapse sidebar"
             aria-label="Collapse Family Assistant sidebar"
-            className="w-8 h-8 rounded-lg text-[#d6c7a9] hover:text-[#faf7f2] hover:bg-white/10 flex items-center justify-center transition cursor-pointer"
+            className="w-8 h-8 rounded-lg text-[#8c8c8c] hover:text-white hover:bg-white/[0.08] flex items-center justify-center transition cursor-pointer"
           >
             <PanelLeftClose className="w-4 h-4 hidden md:block" />
             <X className="w-4 h-4 md:hidden" />
@@ -423,8 +423,8 @@ export default function AssistantSidebar({
 
       {/* Unconfigured warning */}
       {status.loaded && !status.configured && (
-        <div className="mx-3 mt-3 px-3 py-2.5 rounded-xl bg-[#f6efe4] border border-[#9a6b2f]/35 text-[11px] text-[#6b4a1d] flex items-start gap-2">
-          <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#9a6b2f]" />
+        <div className="mx-3 mt-3 px-3 py-2.5 rounded-xl bg-[#f5c147]/10 border border-[#f5c147]/25 text-[11px] text-[#f5d88a] flex items-start gap-2">
+          <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#f5c147]" />
           <div>
             Add <code className="font-mono font-semibold">XAI_API_KEY</code> (or{' '}
             <code className="font-mono font-semibold">GROQ_API_KEY</code>) to{' '}
@@ -439,20 +439,20 @@ export default function AssistantSidebar({
         {messages.length === 0 ? (
           <div className="flex flex-col justify-center min-h-full py-2">
             <div className="text-center px-2 mb-5">
-              <div className="w-11 h-11 rounded-2xl bg-[#e9f0ed] border border-[#d8cdbc] text-[#1f4037] flex items-center justify-center mx-auto mb-3">
+              <div className="w-11 h-11 rounded-2xl bg-[#181818] border border-white/[0.1] text-[#f5c147] flex items-center justify-center mx-auto mb-3">
                 <GitFork className="w-5 h-5" />
               </div>
-              <h3 className="font-display text-2xl font-semibold text-[#1f4037] leading-tight">
+              <h3 className="text-lg font-semibold tracking-tight text-[#f3f3f3] leading-tight">
                 Explore your lineage
               </h3>
-              <p className="text-xs text-[#5c6670] mt-1.5 leading-relaxed">
+              <p className="text-xs text-[#8f8f8f] mt-1.5 leading-relaxed">
                 Ask anything about your recorded family tree — ancestors, descendants, cousins,
                 branches, or how two relatives are connected.
               </p>
             </div>
 
             <div className="space-y-1.5">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-[#9a6b2f] px-1 mb-1">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-[#f08454] px-1 mb-1">
                 Try asking
               </div>
               {SUGGESTED_PROMPTS.map((prompt) => (
@@ -461,7 +461,7 @@ export default function AssistantSidebar({
                   type="button"
                   onClick={() => handleSend(prompt)}
                   disabled={sending}
-                  className="w-full text-left px-3 py-2.5 rounded-xl bg-white hover:bg-[#e9f0ed]/70 border border-[#e6ddd0] hover:border-[#1f4037]/30 text-xs text-[#1f2933] transition cursor-pointer disabled:opacity-60"
+                  className="w-full text-left px-3 py-2.5 rounded-xl bg-[#181818] hover:bg-white/[0.07] border border-white/[0.07] hover:border-white/[0.16] text-xs text-[#d8d8d8] hover:text-white transition cursor-pointer disabled:opacity-50"
                 >
                   {prompt}
                 </button>
@@ -478,7 +478,7 @@ export default function AssistantSidebar({
               >
                 <div
                   className={`flex items-center gap-1 text-[10px] font-medium mb-1 px-1 ${
-                    isUser ? 'text-[#5c6670]' : 'text-[#9a6b2f]'
+                    isUser ? 'text-[#8c8c8c]' : 'text-[#f5c147]'
                   }`}
                 >
                   {isUser ? (
@@ -495,16 +495,15 @@ export default function AssistantSidebar({
                 </div>
 
                 <div
-                  className={`max-w-[92%] rounded-2xl px-3.5 py-2.5 text-xs shadow-2xs ${
+                  className={`max-w-[92%] rounded-2xl px-3.5 py-2.5 text-xs ${
                     isUser
-                      ? 'bg-[#1f4037] text-[#faf7f2] rounded-tr-sm leading-relaxed whitespace-pre-wrap'
-                      : 'bg-white border border-[#e6ddd0] text-[#1f2933] rounded-tl-sm'
+                      ? 'bg-white/[0.1] border border-white/[0.12] text-[#f5f5f5] rounded-tr-sm leading-relaxed whitespace-pre-wrap'
+                      : 'bg-[#181818] border border-white/[0.08] text-[#dcdcdc] rounded-tl-sm'
                   }`}
                 >
                   {isUser ? msg.content : <FormattedReply content={msg.content} />}
                 </div>
 
-                {/* Clickable referenced family members to open existing PersonDrawer */}
                 {!isUser && Array.isArray(msg.referencedPeople) && msg.referencedPeople.length > 0 && (
                   <div className="flex flex-wrap gap-1 mt-1.5 max-w-[92%]">
                     {msg.referencedPeople.map((person) => (
@@ -512,10 +511,10 @@ export default function AssistantSidebar({
                         key={person._id}
                         type="button"
                         onClick={() => onSelectPersonId?.(person._id)}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#f6efe4] hover:bg-[#e9f0ed] border border-[#e6ddd0] text-[10px] font-medium text-[#1f4037] transition cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#181818] hover:bg-white/[0.1] border border-white/[0.1] text-[10px] font-medium text-[#e0e0e0] transition cursor-pointer"
                         title={`View ${person.fullName}'s profile`}
                       >
-                        <User className="w-2.5 h-2.5 text-[#9a6b2f]" />
+                        <User className="w-2.5 h-2.5 text-[#f5c147]" />
                         {person.fullName}
                       </button>
                     ))}
@@ -528,21 +527,21 @@ export default function AssistantSidebar({
 
         {sending && (
           <div className="flex flex-col items-start">
-            <div className="flex items-center gap-1 text-[10px] font-medium mb-1 px-1 text-[#9a6b2f]">
+            <div className="flex items-center gap-1 text-[10px] font-medium mb-1 px-1 text-[#f5c147]">
               <Sparkles className="w-2.5 h-2.5" />
               <span>Family Assistant</span>
             </div>
-            <div className="bg-white border border-[#e6ddd0] rounded-2xl rounded-tl-sm px-4 py-3 flex items-center gap-1.5 shadow-2xs">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#9a6b2f] animate-bounce [animation-delay:-0.2s]" />
-              <span className="w-1.5 h-1.5 rounded-full bg-[#9a6b2f] animate-bounce [animation-delay:-0.1s]" />
-              <span className="w-1.5 h-1.5 rounded-full bg-[#9a6b2f] animate-bounce" />
-              <span className="text-[11px] text-[#5c6670] ml-1.5">Checking archive…</span>
+            <div className="bg-[#181818] border border-white/[0.08] rounded-2xl rounded-tl-sm px-4 py-3 flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#f5c147] animate-bounce [animation-delay:-0.2s]" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#f08454] animate-bounce [animation-delay:-0.1s]" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#d9468f] animate-bounce" />
+              <span className="text-[11px] text-[#8f8f8f] ml-1.5">Checking archive…</span>
             </div>
           </div>
         )}
 
         {error && (
-          <div className="px-3 py-2.5 rounded-xl bg-red-50 border border-red-200 text-red-800 text-[11px] flex items-start gap-2">
+          <div className="px-3 py-2.5 rounded-xl bg-red-500/10 border border-red-500/25 text-red-200 text-[11px] flex items-start gap-2">
             <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
             <div className="flex-1 space-y-1.5">
               <div>{error}</div>
@@ -551,7 +550,7 @@ export default function AssistantSidebar({
                   type="button"
                   onClick={() => handleSend(failedPrompt, true)}
                   disabled={sending}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-red-200 hover:bg-red-100/60 text-red-800 font-medium cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/[0.08] border border-red-500/30 hover:bg-red-500/20 text-red-200 font-medium cursor-pointer"
                 >
                   <RotateCcw className="w-2.5 h-2.5" />
                   Retry
@@ -565,8 +564,8 @@ export default function AssistantSidebar({
       </div>
 
       {/* Input Composer */}
-      <div className="shrink-0 p-3 bg-[#f2ece1]/70 border-t border-[#e6ddd0]">
-        <div className="flex items-end gap-2 bg-white rounded-2xl border border-[#d8cdbc] focus-within:border-[#1f4037] focus-within:ring-2 focus-within:ring-[#1f4037]/10 px-3 py-2 transition">
+      <div className="shrink-0 p-3 bg-[#181818] border-t border-white/[0.07]">
+        <div className="flex items-end gap-2 bg-[#121212] rounded-2xl border border-white/[0.1] focus-within:border-[#f5c147]/45 focus-within:ring-2 focus-within:ring-[#f08454]/15 px-3 py-2 transition">
           <textarea
             ref={textareaRef}
             rows={1}
@@ -575,22 +574,22 @@ export default function AssistantSidebar({
             onKeyDown={handleKeyDown}
             placeholder="Ask about your family tree…"
             disabled={sending}
-            className="flex-1 resize-none bg-transparent text-xs text-[#1f2933] placeholder:text-[#8c949c] focus:outline-none max-h-[120px] py-1 leading-relaxed"
+            className="flex-1 resize-none bg-transparent text-xs text-[#ececec] placeholder:text-[#6b6b6b] focus:outline-none max-h-[120px] py-1 leading-relaxed"
           />
           <button
             type="button"
             onClick={() => handleSend()}
             disabled={sending || !input.trim()}
             aria-label="Send message"
-            className="w-8 h-8 rounded-xl bg-[#1f4037] hover:bg-[#2d5a4e] disabled:bg-[#d8cdbc] disabled:text-[#8c949c] text-[#faf7f2] flex items-center justify-center shrink-0 transition cursor-pointer disabled:cursor-not-allowed"
+            className="mindmap-btn-primary w-8 h-8 rounded-xl flex items-center justify-center shrink-0 cursor-pointer"
           >
-            <SendHorizontal className="w-4 h-4" />
+            <SendHorizontal className="w-4 h-4 text-[#f5c147]" />
           </button>
         </div>
-        <div className="flex items-center justify-between px-1 mt-1.5 text-[10px] text-[#5c6670]">
+        <div className="flex items-center justify-between px-1 mt-1.5 text-[10px] text-[#707070]">
           <span>Answers strictly from recorded data</span>
           {status.providerLabel && (
-            <span className="text-[#9a6b2f] font-medium truncate ml-2">{status.providerLabel}</span>
+            <span className="text-[#f08454] font-medium truncate ml-2">{status.providerLabel}</span>
           )}
         </div>
       </div>
@@ -624,7 +623,7 @@ export default function AssistantSidebar({
         aria-hidden={!open}
       >
         <div
-          className="absolute inset-0 bg-[#1f2933]/35 backdrop-blur-[1px]"
+          className="absolute inset-0 bg-black/60 backdrop-blur-[2px]"
           onClick={onClose}
         />
         <aside

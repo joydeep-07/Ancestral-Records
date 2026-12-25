@@ -32,7 +32,7 @@ export default function Navbar({
   onLogout,
 }) {
   return (
-    <header className="sticky top-0 z-30 bg-[#faf7f2]/95 backdrop-blur border-b border-[#e6ddd0]">
+    <header className="sticky top-0 z-30 bg-[#121212]/92 backdrop-blur-md border-b border-white/[0.07]">
       <div className="max-w-[1600px] mx-auto px-4 sm:px-6">
         <div className="flex items-center justify-between h-16 gap-3">
           {/* Left: Sidebar Toggle + Brand */}
@@ -45,34 +45,34 @@ export default function Navbar({
               aria-expanded={assistantOpen}
               className={`inline-flex items-center gap-1.5 h-9 px-2.5 rounded-xl border text-xs font-medium transition cursor-pointer shrink-0 ${
                 assistantOpen
-                  ? 'bg-[#e9f0ed] border-[#1f4037]/30 text-[#1f4037]'
-                  : 'bg-white hover:bg-[#f6efe4] border-[#d8cdbc] text-[#1f4037]'
+                  ? 'bg-white/[0.1] border-[#f5c147]/40 text-[#f5f5f5]'
+                  : 'bg-[#181818] hover:bg-[#1e1e1e] border-white/[0.09] text-[#d4d4d4] hover:text-white'
               }`}
             >
               {assistantOpen ? (
-                <PanelLeftClose className="w-4 h-4 text-[#1f4037]" />
+                <PanelLeftClose className="w-4 h-4 text-[#f5c147]" />
               ) : (
-                <PanelLeftOpen className="w-4 h-4 text-[#9a6b2f]" />
+                <PanelLeftOpen className="w-4 h-4 text-[#f08454]" />
               )}
-              <Sparkles className="w-3.5 h-3.5 text-[#9a6b2f] hidden sm:inline" />
+              <Sparkles className="w-3.5 h-3.5 text-[#f5c147] hidden sm:inline" />
               <span className={assistantOpen ? 'hidden xl:inline' : 'hidden lg:inline'}>Assistant</span>
             </button>
 
-            <div className="w-9 h-9 rounded-xl bg-[#1f4037] text-[#faf7f2] flex items-center justify-center shrink-0 border border-[#9a6b2f]/40">
-              <TreePine className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-xl mindmap-root-pill text-[#f5c147] flex items-center justify-center shrink-0">
+              <TreePine className="w-4 h-4" />
             </div>
             <div className="shrink-0">
-              <div className="font-display text-xl font-semibold text-[#1f4037] leading-none whitespace-nowrap">
+              <div className="text-[15px] font-semibold tracking-tight text-[#f3f3f3] leading-none whitespace-nowrap">
                 Family Tree
               </div>
-              <div className="text-[11px] text-[#5c6670] mt-0.5 whitespace-nowrap hidden sm:block">
-                {peopleCount} {peopleCount === 1 ? 'record' : 'records'} · Ancestry Archive
+              <div className="text-[10.5px] text-[#787878] mt-1 whitespace-nowrap hidden sm:block">
+                {peopleCount} {peopleCount === 1 ? 'record' : 'records'} · Ancestry Map
               </div>
             </div>
           </div>
 
           {/* Center Tabs (desktop) */}
-          <nav className="hidden md:flex items-center gap-1 bg-[#f2ece1] p-1 rounded-xl border border-[#e6ddd0]">
+          <nav className="hidden md:flex items-center gap-0.5 bg-[#181818] p-1 rounded-xl border border-white/[0.08]">
             {TABS.map(({ id, label, icon: Icon }) => {
               const active = activeTab === id;
               return (
@@ -82,11 +82,11 @@ export default function Navbar({
                   onClick={() => setActiveTab(id)}
                   className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer ${
                     active
-                      ? 'bg-[#1f4037] text-[#faf7f2] shadow-xs'
-                      : 'text-[#5c6670] hover:text-[#1f4037]'
+                      ? 'bg-white/[0.12] text-[#f5f5f5] shadow-xs'
+                      : 'text-[#8c8c8c] hover:text-[#e0e0e0]'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5" />
+                  <Icon className={`w-3.5 h-3.5 ${active ? 'text-[#f5c147]' : ''}`} />
                   {label}
                 </button>
               );
@@ -98,9 +98,9 @@ export default function Navbar({
             <button
               type="button"
               onClick={onAddPerson}
-              className="inline-flex items-center gap-1.5 bg-[#1f4037] hover:bg-[#2d5a4e] text-[#faf7f2] text-xs font-medium px-3 py-2 rounded-xl transition cursor-pointer"
+              className="mindmap-btn-primary inline-flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-xl cursor-pointer"
             >
-              <UserPlus className="w-3.5 h-3.5" />
+              <UserPlus className="w-3.5 h-3.5 text-[#f5c147]" />
               <span className="hidden sm:inline">Add Person</span>
             </button>
 
@@ -109,9 +109,9 @@ export default function Navbar({
                 type="button"
                 onClick={onOpenInvite}
                 title="Link or invite a family member by email"
-                className="inline-flex items-center gap-1.5 bg-[#f6efe4] hover:bg-[#efe3cf] text-[#9a6b2f] border border-[#9a6b2f]/30 text-xs font-medium px-2.5 py-2 rounded-xl transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 bg-[#181818] hover:bg-[#1e1e1e] text-[#d4d4d4] hover:text-white border border-white/[0.09] text-xs font-medium px-2.5 py-2 rounded-xl transition cursor-pointer"
               >
-                <Mail className="w-3.5 h-3.5" />
+                <Mail className="w-3.5 h-3.5 text-[#f08454]" />
                 <span className="hidden lg:inline">Invite</span>
               </button>
             )}
@@ -120,19 +120,19 @@ export default function Navbar({
               type="button"
               onClick={onOpenDataModal}
               title={user.role === 'admin' ? 'Backup, Restore & Users' : 'Backup / Export JSON'}
-              className="inline-flex items-center gap-1.5 bg-white hover:bg-[#f2ece1] text-[#1f4037] border border-[#d8cdbc] text-xs font-medium px-2.5 py-2 rounded-xl transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 bg-[#181818] hover:bg-[#1e1e1e] text-[#d4d4d4] hover:text-white border border-white/[0.09] text-xs font-medium px-2.5 py-2 rounded-xl transition cursor-pointer"
             >
-              <Database className="w-3.5 h-3.5 text-[#9a6b2f]" />
+              <Database className="w-3.5 h-3.5 text-[#9a9a9a]" />
               <span className="hidden lg:inline">
                 {user.role === 'admin' ? 'Data & Roles' : 'Backup'}
               </span>
             </button>
 
-            <div className="hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white border border-[#e6ddd0] text-xs">
+            <div className="hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#181818] border border-white/[0.08] text-xs">
               {user.role === 'admin' && (
-                <Shield className="w-3.5 h-3.5 text-[#9a6b2f]" title="Admin" />
+                <Shield className="w-3.5 h-3.5 text-[#f5c147]" title="Admin" />
               )}
-              <span className="max-w-[140px] truncate text-[#1f2933] font-medium">
+              <span className="max-w-[140px] truncate text-[#e5e5e5] font-medium">
                 {user.person?.fullName || user.email}
               </span>
             </div>
@@ -141,7 +141,7 @@ export default function Navbar({
               type="button"
               onClick={onLogout}
               title="Sign out"
-              className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white hover:bg-red-50 hover:text-red-700 hover:border-red-200 border border-[#e6ddd0] text-[#5c6670] transition cursor-pointer"
+              className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-[#181818] hover:bg-red-500/10 hover:text-red-300 hover:border-red-500/30 border border-white/[0.08] text-[#8c8c8c] transition cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -159,11 +159,11 @@ export default function Navbar({
                 onClick={() => setActiveTab(id)}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition cursor-pointer ${
                   active
-                    ? 'bg-[#1f4037] text-[#faf7f2]'
-                    : 'bg-[#f2ece1] text-[#5c6670]'
+                    ? 'bg-white/[0.12] text-[#f5f5f5]'
+                    : 'bg-[#181818] text-[#8c8c8c]'
                 }`}
               >
-                <Icon className="w-3.5 h-3.5" />
+                <Icon className={`w-3.5 h-3.5 ${active ? 'text-[#f5c147]' : ''}`} />
                 {label}
               </button>
             );

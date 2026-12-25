@@ -1,18 +1,18 @@
 @import "tailwindcss";
 
 @theme {
-  --color-parchment: #faf7f2;
-  --color-parchment-deep: #f2ece1;
-  --color-linen: #e6ddd0;
-  --color-forest: #1f4037;
-  --color-forest-light: #2d5a4e;
-  --color-forest-soft: #e9f0ed;
-  --color-bronze: #9a6b2f;
-  --color-bronze-light: #b88440;
-  --color-bronze-soft: #f6efe4;
-  --color-ink: #1f2933;
-  --color-ink-muted: #5c6670;
-  --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --color-obsidian: #121212;
+  --color-obsidian-surface: #181818;
+  --color-obsidian-elevated: #1e1e1e;
+  --color-obsidian-inset: #141414;
+  --color-ink: #f3f3f3;
+  --color-ink-secondary: #b8b8b8;
+  --color-ink-muted: #7f7f7f;
+  --color-amber-accent: #f5c147;
+  --color-coral-accent: #f08454;
+  --color-magenta-accent: #d9468f;
+  --color-mint-accent: #6ee7b7;
+  --font-serif: "Inter", system-ui, -apple-system, sans-serif;
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
 }
 
@@ -21,26 +21,121 @@
   body,
   #root {
     min-height: 100%;
+    background-color: #121212;
+    color: #e8e8e8;
+    color-scheme: dark;
   }
 
   body {
     font-family: var(--font-sans);
-    background-color: var(--color-parchment);
-    color: var(--color-ink);
+    background-color: #121212;
+    color: #e8e8e8;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   h1,
   h2,
   h3,
   .font-display {
-    font-family: var(--font-serif);
+    font-family: var(--font-sans);
+    letter-spacing: -0.02em;
+  }
+
+  select option {
+    background-color: #181818;
+    color: #e8e8e8;
   }
 }
 
-.archival-canvas-bg {
-  background-color: #faf7f2;
-  background-image: radial-gradient(rgba(154, 107, 47, 0.16) 1px, transparent 1px);
-  background-size: 24px 24px;
+/* Dark minimalist functional-map / mind-map components */
+@layer components {
+  .archival-canvas-bg,
+  .mindmap-canvas-bg {
+    background-color: #121212;
+  }
+
+  .mindmap-card {
+    background-color: #181818;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    box-shadow: 0 10px 32px -12px rgba(0, 0, 0, 0.55);
+  }
+
+  .mindmap-input {
+    background-color: #141414;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #efefef;
+    border-radius: 10px;
+    transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+  }
+  .mindmap-input::placeholder {
+    color: #6b6b6b;
+  }
+  .mindmap-input:focus {
+    outline: none;
+    border-color: rgba(245, 193, 71, 0.5);
+    box-shadow: 0 0 0 3px rgba(240, 132, 84, 0.12);
+    background-color: #161616;
+  }
+
+  .mindmap-root-pill {
+    position: relative;
+    background: #121212;
+    border-radius: 12px;
+    isolation: isolate;
+  }
+  .mindmap-root-pill::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 12px;
+    padding: 1.5px;
+    background: linear-gradient(135deg, #f5c147 0%, #f08454 45%, #d9468f 100%);
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  .mindmap-self-pill {
+    position: relative;
+    background: #151515;
+    border-radius: 10px;
+    isolation: isolate;
+  }
+  .mindmap-self-pill::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 10px;
+    padding: 1.25px;
+    background: linear-gradient(135deg, #f5c147 0%, #f08454 50%, #d9468f 100%);
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    opacity: 0.85;
+  }
+
+  .mindmap-btn-primary {
+    background: linear-gradient(135deg, rgba(245, 193, 71, 0.16) 0%, rgba(240, 132, 84, 0.14) 50%, rgba(217, 70, 143, 0.16) 100%);
+    border: 1px solid rgba(245, 193, 71, 0.35);
+    color: #f5f5f5;
+    transition: background 180ms ease, border-color 180ms ease, transform 150ms ease;
+  }
+  .mindmap-btn-primary:hover:not(:disabled) {
+    background: linear-gradient(135deg, rgba(245, 193, 71, 0.25) 0%, rgba(240, 132, 84, 0.22) 50%, rgba(217, 70, 143, 0.24) 100%);
+    border-color: rgba(245, 193, 71, 0.55);
+  }
+  .mindmap-btn-primary:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
 }
 
 /* Lenis smooth scroll helpers */
@@ -55,26 +150,55 @@ html.lenis body {
   overflow: hidden;
 }
 
-.tree-card-elevated {
-  box-shadow: 0 2px 10px -2px rgba(31, 41, 51, 0.08), 0 1px 3px rgba(31, 41, 51, 0.05);
+/* Subtle dark animations */
+@keyframes fadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
-.tree-card-elevated:hover {
-  box-shadow: 0 10px 26px -6px rgba(31, 64, 55, 0.16), 0 4px 10px -3px rgba(31, 41, 51, 0.08);
+@keyframes drawerSlideIn {
+  from {
+    opacity: 0.6;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+.animate-fade-slide {
+  animation: fadeSlideIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.animate-drawer-in {
+  animation: drawerSlideIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Custom subtle scrollbars */
-::-webkit-scrollbar {
-  width: 9px;
-  height: 9px;
+/* Consistent subtle obsidian scrollbars across the entire app */
+::-webkit-scrollbar,
+.mindmap-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
 }
-::-webkit-scrollbar-track {
-  background: #f2ece1;
+::-webkit-scrollbar-track,
+.mindmap-scroll::-webkit-scrollbar-track {
+  background: #121212;
 }
-::-webkit-scrollbar-thumb {
-  background: #cbbda6;
+::-webkit-scrollbar-thumb,
+.mindmap-scroll::-webkit-scrollbar-thumb {
+  background: #2b2b2b;
   border-radius: 999px;
-  border: 2px solid #f2ece1;
+  border: 2px solid #121212;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: #9a6b2f;
+::-webkit-scrollbar-thumb:hover,
+.mindmap-scroll::-webkit-scrollbar-thumb:hover {
+  background: #454545;
+}
+::-webkit-scrollbar-corner,
+.mindmap-scroll::-webkit-scrollbar-corner {
+  background: #121212;
 }

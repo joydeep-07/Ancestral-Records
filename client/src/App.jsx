@@ -22,6 +22,7 @@ export default function App() {
   const [dataLoading, setDataLoading] = useState(false);
 
   const [selectedPersonId, setSelectedPersonId] = useState(null);
+  const [rootPersonId, setRootPersonId] = useState(null);
   const [formState, setFormState] = useState({ open: false, mode: 'new', target: null });
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteTarget, setInviteTarget] = useState(null);
@@ -56,18 +57,19 @@ export default function App() {
       setPeople([]);
       setChecklists([]);
       setSelectedPersonId(null);
+      setRootPersonId(null);
       setAssistantOpen(false);
     }
   }, [user, loadWorkspaceData]);
 
   if (loading) {
     return (
-      <div className="min-h-screen archival-canvas-bg flex flex-col items-center justify-center gap-3 text-[#1f4037]">
-        <div className="w-12 h-12 rounded-2xl bg-[#1f4037] text-[#faf7f2] flex items-center justify-center animate-pulse">
+      <div className="min-h-screen mindmap-canvas-bg flex flex-col items-center justify-center gap-3 text-[#e8e8e8]">
+        <div className="w-12 h-12 rounded-2xl mindmap-root-pill text-[#f5c147] flex items-center justify-center animate-pulse">
           <TreePine className="w-6 h-6" />
         </div>
-        <div className="text-xs font-medium tracking-wider uppercase text-[#5c6670]">
-          Opening Family Archive…
+        <div className="text-[11px] font-medium tracking-wider uppercase text-[#7f7f7f]">
+          Opening Family Map…
         </div>
       </div>
     );
@@ -128,6 +130,9 @@ export default function App() {
     if (!window.confirm(`Delete "${person.fullName}" from the archive?`)) return;
     try {
       await api.deletePerson(person._id);
+      if (String(rootPersonId) === String(person._id)) {
+        setRootPersonId(null);
+      }
       setSelectedPersonId(null);
       showToast(`${person.fullName} removed.`);
       await loadWorkspaceData();
@@ -167,7 +172,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex bg-[#faf7f2]">
+    <div className="min-h-screen flex bg-[#121212] text-[#e8e8e8]">
       {/* Collapsible Left AI Family Assistant Sidebar */}
       <AssistantSidebar
         open={assistantOpen}
@@ -202,7 +207,7 @@ export default function App() {
 
         <main className="flex-1 min-w-0">
           {dataLoading && people.length === 0 ? (
-            <div className="flex items-center justify-center h-80 text-xs text-[#5c6670]">
+            <div className="flex items-center justify-center h-80 text-xs text-[#7f7f7f]">
               Loading archive…
             </div>
           ) : activeTab === 'tree' ? (
@@ -210,6 +215,8 @@ export default function App() {
               people={people}
               subjectId={subjectId}
               selectedId={selectedPersonId}
+              rootPersonId={rootPersonId}
+              onSetRoot={(id) => setRootPersonId(id ? String(id) : null)}
               onSelectPerson={(p) => setSelectedPersonId(p._id)}
               onQuickAdd={({ mode, target }) =>
                 setFormState({ open: true, mode, target: target || null })
@@ -219,7 +226,12 @@ export default function App() {
             <GenerationLedger
               people={people}
               subjectId={subjectId}
+              rootPersonId={rootPersonId}
               onSelectPerson={(p) => setSelectedPersonId(p._id)}
+              onFocusRoot={(p) => {
+                setRootPersonId(String(p._id));
+                setActiveTab('tree');
+              }}
               onAddFirst={() => setFormState({ open: true, mode: 'new', target: null })}
               onInviteEmail={(p) => {
                 setInviteTarget(p);
@@ -242,6 +254,7 @@ export default function App() {
         person={selectedPerson}
         people={people}
         subjectId={subjectId}
+        rootPersonId={rootPersonId}
         user={user}
         onClose={() => setSelectedPersonId(null)}
         onEdit={(p) => setFormState({ open: true, mode: 'edit', target: p })}
@@ -252,6 +265,11 @@ export default function App() {
           setInviteOpen(true);
         }}
         onSelectPerson={(p) => setSelectedPersonId(p._id)}
+        onSetAsRoot={(p) => {
+          setRootPersonId(String(p._id));
+          setActiveTab('tree');
+          setSelectedPersonId(null);
+        }}
       />
 
       {/* Add / Edit Person Modal */}
@@ -295,10 +313,10 @@ export default function App() {
       {/* Toast Notification */}
       {toast && (
         <div
-          className={`fixed bottom-5 right-5 z-[60] px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium border transition ${
+          className={`fixed bottom-5 right-5 z-[60] px-4 py-2.5 rounded-xl shadow-2xl text-xs font-medium border backdrop-blur-md animate-fade-slide ${
             toast.type === 'error'
-              ? 'bg-red-50 border-red-200 text-red-800'
-              : 'bg-[#1f4037] border-[#9a6b2f]/40 text-[#faf7f2]'
+              ? 'bg-[#2a1618]/95 border-red-500/30 text-red-200'
+              : 'bg-[#1a1a1a]/95 border-[#f5c147]/35 text-[#f3f3f3]'
           }`}
         >
           {toast.message}
