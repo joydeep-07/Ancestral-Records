@@ -1,51 +1,56 @@
-import { useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
-import { CHECKLIST_CATEGORIES } from '../../../constants/index.js';
 import { EmptyChecklistState } from '../../../components/common/EmptyState.jsx';
+import Loading from '../../../components/common/Loading.jsx';
 import ChecklistItemRow from './ChecklistItemRow.jsx';
 
 export default function ResearchChecklist({ items, onCreate, onUpdate, onDelete }) {
   const inputRef = useRef(null);
   const [title, setTitle] = useState('');
-  const [category, setCategory] = useState('family_oral_history');
-  const [filterCat, setFilterCat] = useState('all');
   const [editingId, setEditingId] = useState(null);
   const [editTitle, setEditTitle] = useState('');
-  const [editCat, setEditCat] = useState('family_oral_history');
   const [busy, setBusy] = useState(false);
 
-  const visible = items.filter((i) => filterCat === 'all' || i.category === filterCat);
-  const completedCount = items.filter((i) => i.completed).length;
+  const completedCount = useMemo(
+    () => items.filter((i) => i.completed).length,
+    [items]
+  );
 
   async function handleAdd(e) {
     e.preventDefault();
     if (!title.trim()) return;
     setBusy(true);
     try {
-      await onCreate({ title: title.trim(), category });
+      await onCreate({ title: title.trim() });
       setTitle('');
     } finally {
       setBusy(false);
     }
   }
 
-  function startEdit(item) {
+  const startEdit = useCallback((item) => {
     setEditingId(item._id);
     setEditTitle(item.title);
-    setEditCat(item.category);
-  }
+  }, []);
 
-  async function saveEdit(id) {
-    if (!editTitle.trim()) return;
-    await onUpdate(id, { title: editTitle.trim(), category: editCat });
-    setEditingId(null);
-  }
+  const saveEdit = useCallback(
+    async (id) => {
+      if (!editTitle.trim()) return;
+      await onUpdate(id, { title: editTitle.trim() });
+      setEditingId(null);
+    },
+    [editTitle, onUpdate]
+  );
 
-  const getCategoryLabel = (cat) =>
-    CHECKLIST_CATEGORIES.find((c) => c.id === cat)?.label || 'Other';
+  const cancelEdit = useCallback(() => setEditingId(null), []);
+
+  const handleToggleComplete = useCallback(
+    (item) => onUpdate(item._id, { completed: !item.completed }),
+    [onUpdate]
+  );
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-7 space-y-6 animate-fade-slide">
+    <div className="max-w-8xl mx-auto px-4 sm:px-6 py-7 space-y-6 animate-fade-slide">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
         <div>
           <h1 className="text-2xl sm:text-3xl font-semibold text-[var(--text-primary)] tracking-tight">
@@ -72,74 +77,40 @@ export default function ResearchChecklist({ items, onCreate, onUpdate, onDelete 
           placeholder="Add a research task (e.g. Ask elder about ancestral village records)…"
           className="mindmap-input flex-1 px-3.5 py-2.5 text-xs sm:text-sm"
         />
-        <select
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-          className="mindmap-input px-3 py-2.5 text-xs font-medium cursor-pointer"
-        >
-          {CHECKLIST_CATEGORIES.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.label}
-            </option>
-          ))}
-        </select>
         <button
           type="submit"
           disabled={busy || !title.trim()}
           className="mindmap-btn-primary inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-sm text-xs font-medium cursor-pointer shrink-0"
         >
-          <Plus className="w-4 h-4 text-[var(--accent-amber)]" /> Add Task
+          {busy ? (
+            <Loading variant="button" label="Adding…" />
+          ) : (
+            <>
+              <Plus className="w-4 h-4 text-[var(--accent-amber)]" /> Add Task
+            </>
+          )}
         </button>
       </form>
-
-      {/* Filter Pills */}
-      {items.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          {[{ id: 'all', label: 'All Tasks' }, ...CHECKLIST_CATEGORIES].map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => setFilterCat(cat.id)}
-              className={`px-3 py-1.5 rounded-sm text-[11px] font-medium transition cursor-pointer border ${
-                filterCat === cat.id
-                  ? 'bg-[var(--bg-active)] border-[var(--border-primary)] text-[var(--text-primary)]'
-                  : 'bg-[var(--bg-surface)] border-[var(--border-secondary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              {cat.label}
-            </button>
-          ))}
-        </div>
-      )}
 
       {/* List */}
       {items.length === 0 ? (
         <EmptyChecklistState onFocusInput={() => inputRef.current?.focus()} />
       ) : (
         <div className="space-y-2">
-          {visible.length === 0 ? (
-            <div className="mindmap-card text-center py-8 text-xs text-[var(--text-muted)]">
-              No tasks in this category yet.
-            </div>
-          ) : (
-            visible.map((item) => (
-              <ChecklistItemRow
-                key={item._id}
-                item={item}
-                isEditing={editingId === item._id}
-                editTitle={editTitle}
-                editCat={editCat}
-                setEditTitle={setEditTitle}
-                setEditCat={setEditCat}
-                categoryLabel={getCategoryLabel(item.category)}
-                onToggleComplete={(i) => onUpdate(i._id, { completed: !i.completed })}
-                onStartEdit={startEdit}
-                onSaveEdit={saveEdit}
-                onCancelEdit={() => setEditingId(null)}
-                onDelete={onDelete}
-              />
-            ))
-          )}
+          {items.map((item) => (
+            <ChecklistItemRow
+              key={item._id}
+              item={item}
+              isEditing={editingId === item._id}
+              editTitle={editTitle}
+              setEditTitle={setEditTitle}
+              onToggleComplete={handleToggleComplete}
+              onStartEdit={startEdit}
+              onSaveEdit={saveEdit}
+              onCancelEdit={cancelEdit}
+              onDelete={onDelete}
+            />
+          ))}
         </div>
       )}
     </div>

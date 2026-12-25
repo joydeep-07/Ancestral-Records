@@ -51,6 +51,7 @@ export async function resolveNamedParents({
   let motherDoc = existingDocs.find((p) => p.gender === 'F') || null;
   let createdFather = null;
   let createdMother = null;
+  const affectedPersonIds = new Set();
 
   const cleanFather = typeof fatherName === 'string' ? fatherName.trim() : '';
   const cleanMother = typeof motherName === 'string' ? motherName.trim() : '';
@@ -72,6 +73,7 @@ export async function resolveNamedParents({
     });
     fatherDoc = createdFather;
     parentIds.push(createdFather._id);
+    affectedPersonIds.add(String(createdFather._id));
   }
 
   if (cleanMother && (!motherDoc || motherDoc.fullName.toLowerCase() !== cleanMother.toLowerCase())) {
@@ -89,6 +91,7 @@ export async function resolveNamedParents({
     });
     motherDoc = createdMother;
     parentIds.push(createdMother._id);
+    affectedPersonIds.add(String(createdMother._id));
   }
 
   // Link newly created father and mother as spouses symmetrically
@@ -104,6 +107,7 @@ export async function resolveNamedParents({
     createdFather.spouseIds = [motherDoc._id];
     await createdFather.save();
     await Person.updateOne({ _id: motherDoc._id }, { $addToSet: { spouseIds: createdFather._id } });
+    affectedPersonIds.add(String(motherDoc._id));
   } else if (
     createdMother &&
     fatherDoc &&
@@ -112,9 +116,10 @@ export async function resolveNamedParents({
     createdMother.spouseIds = [fatherDoc._id];
     await createdMother.save();
     await Person.updateOne({ _id: fatherDoc._id }, { $addToSet: { spouseIds: createdMother._id } });
+    affectedPersonIds.add(String(fatherDoc._id));
   }
 
-  return parentIds;
+  return { parentIds, affectedPersonIds: [...affectedPersonIds] };
 }
 
 export async function ensureEmailNotConflicting(email, excludePersonId = null) {
@@ -148,7 +153,9 @@ export async function bindUserIfUnlinked(existingUser, personId) {
   if (existingUser && !existingUser.personId) {
     existingUser.personId = personId;
     await existingUser.save();
+    return existingUser;
   }
+  return null;
 }
 
 export async function syncSpouseLinks(personId, oldSpouseIds, newSpouseIds) {
@@ -170,19 +177,36 @@ export async function syncSpouseLinks(personId, oldSpouseIds, newSpouseIds) {
       { $pull: { spouseIds: personId } }
     );
   }
+
+  return [...added, ...removed];
 }
 
 export async function deletePersonCascade(personId) {
-  await Person.updateMany(
-    { parentIds: personId },
-    { $pull: { parentIds: personId } }
-  );
-  await Person.updateMany(
-    { spouseIds: personId },
-    { $pull: { spouseIds: personId } }
-  );
-  await User.updateMany({ personId }, { $set: { personId: null } });
-  await Person.deleteOne({ _id: personId });
+  const [affectedPeople, affectedUsers] = await Promise.all([
+    Person.find({
+      _id: { $ne: personId },
+      $or: [{ parentIds: personId }, { spouseIds: personId }],
+    })
+      .select('_id')
+      .lean(),
+    User.find({ personId }).select('_id email role lastLoginAt createdAt').lean(),
+  ]);
+
+  const affectedPersonIds = affectedPeople.map((d) => d._id);
+
+  await Promise.all([
+    Person.updateMany({ parentIds: personId }, { $pull: { parentIds: personId } }),
+    Person.updateMany({ spouseIds: personId }, { $pull: { spouseIds: personId } }),
+    User.updateMany({ personId }, { $set: { personId: null } }),
+    Person.deleteOne({ _id: personId }),
+  ]);
+
+  const updatedPeople =
+    affectedPersonIds.length > 0
+      ? await Person.find({ _id: { $in: affectedPersonIds } }).lean()
+      : [];
+
+  return { updatedPeople, affectedUsers };
 }
 
 export async function attemptSendInvite({

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Save, Users } from 'lucide-react';
 import { Modal } from '../../../components/ui/Modal.jsx';
+import Loading from '../../../components/common/Loading.jsx';
 import {
   buildInitialForm,
   buildParentPayload,
@@ -161,14 +162,18 @@ export default function PersonFormModal({
           disabled={busy}
           className="mindmap-btn-primary inline-flex items-center gap-1.5 px-5 py-2 rounded-sm text-xs font-medium cursor-pointer"
         >
-          <Save className="w-3.5 h-3.5 text-[var(--accent-amber)]" />
-          {busy
-            ? 'Saving…'
-            : isParentMode
-              ? 'Save Parents'
-              : mode === 'edit'
-                ? 'Save Changes'
-                : 'Create Record'}
+          {busy ? (
+            <Loading variant="button" label="Saving…" />
+          ) : (
+            <>
+              <Save className="w-3.5 h-3.5 text-[var(--accent-amber)]" />
+              {isParentMode
+                ? 'Save Parents'
+                : mode === 'edit'
+                  ? 'Save Changes'
+                  : 'Create Record'}
+            </>
+          )}
         </button>
       </div>
     </Modal>

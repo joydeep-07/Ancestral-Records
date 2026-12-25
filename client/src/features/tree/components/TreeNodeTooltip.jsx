@@ -1,6 +1,7 @@
+import { memo } from 'react';
 import { formatLifespan, isPendingPerson } from '../../../utils/index.js';
 
-export default function TreeNodeTooltip({
+function TreeNodeTooltip({
   node,
   subjectId,
   activeRootId,
@@ -52,3 +53,5 @@ export default function TreeNodeTooltip({
     </div>
   );
 }
+
+export default memo(TreeNodeTooltip);

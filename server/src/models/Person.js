@@ -111,6 +111,10 @@ const personSchema = new mongoose.Schema(
   }
 );
 
+personSchema.index({ generationHint: 1, fullName: 1 });
+personSchema.index({ parentIds: 1 });
+personSchema.index({ spouseIds: 1 });
+
 personSchema.pre('validate', function cleanupEmail(next) {
   if (this.linkedEmail === null || this.linkedEmail === '') {
     this.linkedEmail = undefined;

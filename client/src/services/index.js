@@ -4,6 +4,14 @@ export { peopleService } from './peopleService.js';
 export { checklistService } from './checklistService.js';
 export { dataService } from './dataService.js';
 export { userService } from './userService.js';
+export {
+  connectSocket,
+  disconnectSocket,
+  getSocket,
+  isSocketConnected,
+  markEventSeen,
+  clearSeenEvents,
+} from './socketClient.js';
 
 import { authService } from './authService.js';
 import { peopleService } from './peopleService.js';

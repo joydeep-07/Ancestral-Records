@@ -1,13 +1,18 @@
 import { Download, Upload } from 'lucide-react';
+import Loading from '../../../components/common/Loading.jsx';
 
 export default function DataBackupTab({
   isAdmin,
-  busy,
+  busyAction,
   replaceExisting,
   onReplaceChange,
   onExport,
   onFileImport,
 }) {
+  const busy = Boolean(busyAction);
+  const exporting = busyAction === 'export';
+  const importing = busyAction === 'import';
+
   return (
     <>
       <div className="mindmap-card p-4 space-y-2.5">
@@ -19,9 +24,15 @@ export default function DataBackupTab({
           type="button"
           disabled={busy}
           onClick={onExport}
-          className="mindmap-btn-primary inline-flex items-center gap-2 px-4 py-2 rounded-sm text-xs font-medium cursor-pointer"
+          className="mindmap-btn-primary inline-flex items-center gap-2 px-4 py-2 rounded-sm text-xs font-medium cursor-pointer disabled:opacity-60"
         >
-          <Download className="w-3.5 h-3.5 text-[var(--accent-amber)]" /> Download Backup (.json)
+          {exporting ? (
+            <Loading variant="button" label="Exporting…" />
+          ) : (
+            <>
+              <Download className="w-3.5 h-3.5 text-[var(--accent-amber)]" /> Download Backup (.json)
+            </>
+          )}
         </button>
       </div>
 
@@ -41,9 +52,15 @@ export default function DataBackupTab({
             Replace existing tree and checklist before importing
           </label>
         )}
-        <label className="inline-flex items-center gap-2 px-4 py-2 rounded-sm bg-[var(--input-bg)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] border border-[var(--border-primary)] text-xs font-medium cursor-pointer transition">
-          <Upload className="w-3.5 h-3.5 text-[var(--accent-coral)]" />
-          <span>Choose JSON File</span>
+        <label className={`inline-flex items-center gap-2 px-4 py-2 rounded-sm bg-[var(--input-bg)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] border border-[var(--border-primary)] text-xs font-medium cursor-pointer transition ${busy ? 'opacity-60 pointer-events-none' : ''}`}>
+          {importing ? (
+            <Loading variant="button" label="Importing…" />
+          ) : (
+            <>
+              <Upload className="w-3.5 h-3.5 text-[var(--accent-coral)]" />
+              <span>Choose JSON File</span>
+            </>
+          )}
           <input
             type="file"
             accept="application/json,.json"

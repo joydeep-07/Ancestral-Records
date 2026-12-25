@@ -1,4 +1,6 @@
-export default function TreeEdges({
+import { memo } from 'react';
+
+function TreeEdges({
   width,
   height,
   edges,
@@ -111,3 +113,5 @@ export default function TreeEdges({
     </svg>
   );
 }
+
+export default memo(TreeEdges);

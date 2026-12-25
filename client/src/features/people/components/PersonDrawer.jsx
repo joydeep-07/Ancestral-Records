@@ -1,3 +1,4 @@
+import { memo, useMemo } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   X,
@@ -20,13 +21,15 @@ import { ConnectionList, InfoRow } from './PersonDrawerSections.jsx';
 
 const DRAWER_EASE = [0.22, 1, 0.36, 1];
 
-export default function PersonDrawer({ person, ...props }) {
+function PersonDrawer({ person, ...props }) {
   return (
     <AnimatePresence>
       {person && <PersonDrawerPanel key="person-drawer" person={person} {...props} />}
     </AnimatePresence>
   );
 }
+
+export default memo(PersonDrawer);
 
 function PersonDrawerPanel({
   person,
@@ -42,24 +45,33 @@ function PersonDrawerPanel({
   onSelectPerson,
   onSetAsRoot,
 }) {
-  const peopleMap = createPeopleMap(people);
+  const peopleMap = useMemo(() => createPeopleMap(people), [people]);
   const pid = String(person._id);
   const isSelf = pid === String(subjectId);
   const isCurrentRoot = pid === String(rootPersonId);
-  const relationship = getRelationship(subjectId, person._id, peopleMap);
+  const relationship = useMemo(
+    () => getRelationship(subjectId, person._id, peopleMap),
+    [subjectId, person._id, peopleMap]
+  );
 
   const isAdmin = user?.role === 'admin';
   const isCreator = person.createdBy && String(person.createdBy) === String(user?.id);
   const canDelete = isAdmin || isCreator;
 
-  const parents = (person.parentIds || []).map((id) => peopleMap.get(String(id))).filter(Boolean);
-  const fatherList = parents.filter((p) => p.gender === 'M');
-  const motherList = parents.filter((p) => p.gender === 'F');
-  const otherParents = parents.filter((p) => p.gender !== 'M' && p.gender !== 'F');
-  const spouses = (person.spouseIds || []).map((id) => peopleMap.get(String(id))).filter(Boolean);
-  const children = people.filter((p) =>
-    (p.parentIds || []).map(String).includes(String(person._id))
-  );
+  const { fatherList, motherList, otherParents, spouses, children } = useMemo(() => {
+    const parents = (person.parentIds || [])
+      .map((id) => peopleMap.get(String(id)))
+      .filter(Boolean);
+    return {
+      fatherList: parents.filter((p) => p.gender === 'M'),
+      motherList: parents.filter((p) => p.gender === 'F'),
+      otherParents: parents.filter((p) => p.gender !== 'M' && p.gender !== 'F'),
+      spouses: (person.spouseIds || []).map((id) => peopleMap.get(String(id))).filter(Boolean),
+      children: people.filter((p) =>
+        (p.parentIds || []).map(String).includes(pid)
+      ),
+    };
+  }, [person.parentIds, person.spouseIds, peopleMap, people, pid]);
 
   return (
     <div className="fixed inset-0 z-40 flex justify-end">

@@ -1,5 +1,6 @@
 import { Person } from '../models/Person.js';
 import { buildExportPayload, importArchiveData } from '../services/dataService.js';
+import { emitWorkspaceSync } from '../socket/index.js';
 
 export async function exportJson(req, res, next) {
   try {
@@ -33,6 +34,8 @@ export async function importJson(req, res, next) {
       replaceExisting: Boolean(req.body?.replaceExisting),
       user: req.user,
     });
+
+    emitWorkspaceSync('import');
 
     return res.status(201).json({
       ok: true,

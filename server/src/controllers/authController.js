@@ -23,6 +23,7 @@ import {
   pruneAndCheckHourlyLimit,
   recordOtpRequest,
 } from '../services/authService.js';
+import { emitPeopleUpsert } from '../socket/index.js';
 
 export async function requestOtp(req, res, next) {
   try {
@@ -215,7 +216,7 @@ export async function completeOnboarding(req, res, next) {
       createdBy: user._id,
     });
 
-    await createOnboardingParents({
+    const onboardingParents = await createOnboardingParents({
       person,
       fatherName: String(req.body?.fatherName || '').trim(),
       motherName: String(req.body?.motherName || '').trim(),
@@ -224,6 +225,8 @@ export async function completeOnboarding(req, res, next) {
 
     user.personId = person._id;
     await user.save();
+
+    emitPeopleUpsert([person, ...onboardingParents]);
 
     return res.status(201).json({
       ok: true,

@@ -1,6 +1,7 @@
+import { memo } from 'react';
 import { formatLifespan, isPendingPerson } from '../../../utils/index.js';
 
-export default function TreeNodeUnit({
+function TreeNodeUnit({
   unit,
   subjectId,
   selectedId,
@@ -147,3 +148,5 @@ export default function TreeNodeUnit({
     </div>
   );
 }
+
+export default memo(TreeNodeUnit);

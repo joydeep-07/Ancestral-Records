@@ -4,6 +4,7 @@ import { ONBOARDING_GENDER_OPTIONS } from '../../../constants/index.js';
 import { authService } from '../../../services/index.js';
 import ThemeToggle from '../../../components/common/ThemeToggle.jsx';
 import AlertBanner from '../../../components/common/AlertBanner.jsx';
+import Loading from '../../../components/common/Loading.jsx';
 import { SelectField, TextareaField, TextInputField } from '../../../components/ui/FormField.jsx';
 
 export default function OnboardingView({ user, onComplete, onLogout }) {
@@ -165,8 +166,14 @@ export default function OnboardingView({ user, onComplete, onLogout }) {
             disabled={busy}
             className="w-full mindmap-root-pill inline-flex items-center justify-center gap-2 text-[var(--text-primary)] font-medium text-sm py-3 px-4 hover:bg-[var(--pill-hover-bg)] disabled:opacity-50 transition cursor-pointer"
           >
-            <UserCheck className="w-4 h-4 text-[var(--accent-amber)]" />
-            {busy ? 'Creating your profile…' : 'Create Profile & Open Family Tree'}
+            {busy ? (
+              <Loading variant="button" label="Creating your profile…" />
+            ) : (
+              <>
+                <UserCheck className="w-4 h-4 text-[var(--accent-amber)]" />
+                Create Profile &amp; Open Family Tree
+              </>
+            )}
           </button>
         </form>
       </div>

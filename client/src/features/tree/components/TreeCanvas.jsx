@@ -45,6 +45,7 @@ export default function TreeCanvas({
   const layoutSignature = useMemo(() => {
     const ids = people
       .map((p) => `${p._id}:${(p.parentIds || []).length}:${(p.spouseIds || []).length}`)
+      .sort()
       .join(',');
     return `${subjectId || ''}|root:${layout.activeRootId || 'full'}|${ids}`;
   }, [people, subjectId, layout.activeRootId]);
@@ -110,13 +111,17 @@ export default function TreeCanvas({
     [layout.activeRootId, onSetRoot, onSelectPerson, setFocusedCluster]
   );
 
+  const hoveredNode = useMemo(
+    () => (hoveredId ? layout.nodes.find((n) => n.id === hoveredId) || null : null),
+    [hoveredId, layout.nodes]
+  );
+
   if (people.length === 0) {
     return <TreeEmptyState onAddFirst={() => onQuickAdd({ mode: 'new' })} />;
   }
 
   const scaledWidth = Math.ceil(layout.width * scale);
   const scaledHeight = Math.ceil(layout.height * scale);
-  const hoveredNode = hoveredId ? layout.nodes.find((n) => n.id === hoveredId) || null : null;
 
   return (
     <div className="flex flex-col h-[calc(100vh-3.5rem)] md:h-screen mindmap-canvas-bg relative overflow-hidden">

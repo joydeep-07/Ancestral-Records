@@ -1,5 +1,6 @@
 import { Mail, ArrowRight } from 'lucide-react';
 import AlertBanner from '../../../components/common/AlertBanner.jsx';
+import Loading from '../../../components/common/Loading.jsx';
 import { FieldLabel } from '../../../components/ui/FormField.jsx';
 
 export default function OtpEmailStep({ email, setEmail, busy, error, onSubmit }) {
@@ -38,8 +39,14 @@ export default function OtpEmailStep({ email, setEmail, busy, error, onSubmit })
         disabled={busy}
         className="w-full mindmap-root-pill inline-flex items-center justify-center gap-2 text-[var(--text-primary)] font-medium text-sm py-2.5 px-4 hover:bg-[var(--pill-hover-bg)] disabled:opacity-50 transition cursor-pointer"
       >
-        {busy ? 'Sending code…' : 'Send 6-Digit Code'}
-        {!busy && <ArrowRight className="w-4 h-4 text-[var(--accent-amber)]" />}
+        {busy ? (
+          <Loading variant="button" label="Sending code…" />
+        ) : (
+          <>
+            Send 6-Digit Code
+            <ArrowRight className="w-4 h-4 text-[var(--accent-amber)]" />
+          </>
+        )}
       </button>
     </form>
   );

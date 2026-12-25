@@ -2,6 +2,7 @@ import { RotateCcw, ShieldCheck, ArrowLeft } from 'lucide-react';
 import { OTP_LENGTH } from '../../../constants/index.js';
 import { formatTimer } from '../../../utils/person.js';
 import AlertBanner from '../../../components/common/AlertBanner.jsx';
+import Loading from '../../../components/common/Loading.jsx';
 
 export default function OtpCodeStep({
   email,
@@ -83,8 +84,14 @@ export default function OtpCodeStep({
         onClick={onVerify}
         className="w-full mindmap-root-pill inline-flex items-center justify-center gap-2 text-[var(--text-primary)] font-medium text-sm py-2.5 px-4 hover:bg-[var(--pill-hover-bg)] disabled:opacity-50 transition cursor-pointer"
       >
-        <ShieldCheck className="w-4 h-4 text-[var(--accent-amber)]" />
-        {busy ? 'Verifying…' : 'Verify & Enter Archive'}
+        {busy ? (
+          <Loading variant="button" label="Verifying…" />
+        ) : (
+          <>
+            <ShieldCheck className="w-4 h-4 text-[var(--accent-amber)]" />
+            Verify &amp; Enter Archive
+          </>
+        )}
       </button>
     </div>
   );

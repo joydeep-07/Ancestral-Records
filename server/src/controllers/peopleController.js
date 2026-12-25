@@ -18,10 +18,16 @@ import {
   resolveNamedParents,
   syncSpouseLinks,
 } from '../services/personService.js';
+import { serializeUserSummary } from '../services/userService.js';
+import {
+  emitPeopleUpsert,
+  emitPersonDeleted,
+  emitUserUpdated,
+} from '../socket/index.js';
 
 export async function listPeople(req, res, next) {
   try {
-    const docs = await Person.find().sort({ generationHint: 1, fullName: 1 });
+    const docs = await Person.find().sort({ generationHint: 1, fullName: 1 }).lean();
     const people = docs.map((doc) => serializePersonForUser(doc, req.user));
     return res.json({ people });
   } catch (err) {
@@ -48,8 +54,9 @@ export async function createPerson(req, res, next) {
     const ancestralVillage = String(req.body?.ancestralVillage || '').trim();
     const gotra = String(req.body?.gotra || '').trim();
 
+    const affectedPersonIds = new Set();
     if (req.body?.fatherName || req.body?.motherName) {
-      parentIds = await resolveNamedParents({
+      const resolvedParents = await resolveNamedParents({
         fatherName: req.body?.fatherName,
         motherName: req.body?.motherName,
         existingParentIds: parentIds,
@@ -58,6 +65,8 @@ export async function createPerson(req, res, next) {
         gotra,
         userId: req.user._id,
       });
+      parentIds = resolvedParents.parentIds;
+      resolvedParents.affectedPersonIds.forEach((id) => affectedPersonIds.add(id));
     }
 
     let linkedEmail;
@@ -99,6 +108,7 @@ export async function createPerson(req, res, next) {
         { _id: { $in: spouseIds } },
         { $addToSet: { spouseIds: person._id } }
       );
+      spouseIds.forEach((id) => affectedPersonIds.add(String(id)));
     }
 
     // Optional convenience: attach this newly created person as a parent of an existing child node
@@ -109,11 +119,28 @@ export async function createPerson(req, res, next) {
           { _id: childDoc._id },
           { $addToSet: { parentIds: person._id } }
         );
+        affectedPersonIds.add(String(childDoc._id));
       }
     }
 
     // If the user created a person linked to an existing user without a personId, bind them
-    await bindUserIfUnlinked(existingUserForEmail, person._id);
+    const boundUser = await bindUserIfUnlinked(existingUserForEmail, person._id);
+
+    const affectedDocs =
+      affectedPersonIds.size > 0
+        ? await Person.find({ _id: { $in: [...affectedPersonIds] } }).lean()
+        : [];
+    emitPeopleUpsert([person, ...affectedDocs]);
+
+    if (boundUser) {
+      emitUserUpdated(
+        serializeUserSummary({
+          ...boundUser.toObject(),
+          personId: { _id: person._id, fullName: person.fullName },
+        }),
+        { personId: person._id }
+      );
+    }
 
     let emailDelivered = false;
     let inviteWarning = null;
@@ -135,6 +162,7 @@ export async function createPerson(req, res, next) {
 
     return res.status(201).json({
       person: serializePersonForUser(person, req.user),
+      affectedPeople: affectedDocs.map((doc) => serializePersonForUser(doc, req.user)),
       emailDelivered,
       inviteWarning,
     });
@@ -189,6 +217,8 @@ export async function updatePerson(req, res, next) {
 
     let emailDelivered = false;
     let inviteWarning = null;
+    let boundUser = null;
+    const affectedPersonIds = new Set();
     if (req.body?.linkedEmail !== undefined) {
       const normalized = normalizeEmail(req.body.linkedEmail);
       const isSameAsCurrent = normalized && person.linkedEmail && normalized === person.linkedEmail;
@@ -206,7 +236,7 @@ export async function updatePerson(req, res, next) {
         });
         person.linkedEmail = resolved.normalized;
         person.inviteStatus = resolved.inviteStatus;
-        await bindUserIfUnlinked(resolved.existingUser, person._id);
+        boundUser = await bindUserIfUnlinked(resolved.existingUser, person._id);
       }
 
       if (normalized && req.body?.sendInvite) {
@@ -227,7 +257,7 @@ export async function updatePerson(req, res, next) {
     }
 
     if (req.body?.fatherName || req.body?.motherName) {
-      person.parentIds = await resolveNamedParents({
+      const resolvedParents = await resolveNamedParents({
         fatherName: req.body?.fatherName,
         motherName: req.body?.motherName,
         existingParentIds: person.parentIds,
@@ -237,19 +267,39 @@ export async function updatePerson(req, res, next) {
         status: req.body?.parentStatus || 'pending',
         userId: req.user._id,
       });
+      person.parentIds = resolvedParents.parentIds;
+      resolvedParents.affectedPersonIds.forEach((id) => affectedPersonIds.add(id));
     }
 
     if (req.body?.spouseIds !== undefined) {
       const oldSpouseIds = person.spouseIds;
       const newSpouseIds = sanitizeIdArray(req.body.spouseIds, person._id);
       person.spouseIds = newSpouseIds;
-      await syncSpouseLinks(person._id, oldSpouseIds, newSpouseIds);
+      const changedSpouseIds = await syncSpouseLinks(person._id, oldSpouseIds, newSpouseIds);
+      changedSpouseIds.forEach((id) => affectedPersonIds.add(id));
     }
 
     await person.save();
 
+    const affectedDocs =
+      affectedPersonIds.size > 0
+        ? await Person.find({ _id: { $in: [...affectedPersonIds] } }).lean()
+        : [];
+    emitPeopleUpsert([person, ...affectedDocs]);
+
+    if (boundUser) {
+      emitUserUpdated(
+        serializeUserSummary({
+          ...boundUser.toObject(),
+          personId: { _id: person._id, fullName: person.fullName },
+        }),
+        { personId: person._id }
+      );
+    }
+
     return res.json({
       person: serializePersonForUser(person, req.user),
+      affectedPeople: affectedDocs.map((doc) => serializePersonForUser(doc, req.user)),
       emailDelivered,
       inviteWarning,
     });
@@ -286,9 +336,22 @@ export async function deletePerson(req, res, next) {
       }
     }
 
-    await deletePersonCascade(person._id);
+    const { updatedPeople, affectedUsers } = await deletePersonCascade(person._id);
+    const deletedId = String(person._id);
 
-    return res.json({ ok: true, deletedId: String(person._id) });
+    emitPersonDeleted(deletedId, updatedPeople);
+    for (const affectedUser of affectedUsers) {
+      emitUserUpdated(
+        serializeUserSummary({ ...affectedUser, personId: null }),
+        { personId: null }
+      );
+    }
+
+    return res.json({
+      ok: true,
+      deletedId,
+      updatedPeople: updatedPeople.map((doc) => serializePersonForUser(doc, req.user)),
+    });
   } catch (err) {
     return next(err);
   }
@@ -311,6 +374,7 @@ export async function invitePersonEmail(req, res, next) {
       person.linkedEmail = undefined;
       person.inviteStatus = 'none';
       await person.save();
+      emitPeopleUpsert([person]);
       return res.json({
         ok: true,
         person: serializePersonForUser(person, req.user),
@@ -326,7 +390,18 @@ export async function invitePersonEmail(req, res, next) {
     person.linkedEmail = resolved.normalized;
     person.inviteStatus = resolved.inviteStatus;
     await person.save();
-    await bindUserIfUnlinked(resolved.existingUser, person._id);
+    const boundUser = await bindUserIfUnlinked(resolved.existingUser, person._id);
+
+    emitPeopleUpsert([person]);
+    if (boundUser) {
+      emitUserUpdated(
+        serializeUserSummary({
+          ...boundUser.toObject(),
+          personId: { _id: person._id, fullName: person.fullName },
+        }),
+        { personId: person._id }
+      );
+    }
 
     let emailDelivered = false;
     let message = `Email linked to ${person.fullName}. They can now sign in with ${email} to view the family tree.`;

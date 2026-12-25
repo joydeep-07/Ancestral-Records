@@ -3,7 +3,6 @@ import { Person } from '../models/Person.js';
 import { Checklist } from '../models/Checklist.js';
 import { User } from '../models/User.js';
 import {
-  VALID_CHECKLIST_CATEGORIES,
   VALID_GENDERS,
   VALID_INVITE_STATUSES,
   VALID_STATUSES,
@@ -35,8 +34,8 @@ function serializePersonForAdminExport(doc) {
 
 export async function buildExportPayload(user) {
   const [peopleDocs, checklistDocs] = await Promise.all([
-    Person.find().sort({ generationHint: 1, fullName: 1 }),
-    Checklist.find().sort({ createdAt: 1 }),
+    Person.find().sort({ generationHint: 1, fullName: 1 }).lean(),
+    Checklist.find().sort({ createdAt: 1 }).lean(),
   ]);
 
   const people =
@@ -46,7 +45,6 @@ export async function buildExportPayload(user) {
 
   const checklists = checklistDocs.map((c) => ({
     title: c.title,
-    category: c.category,
     completed: c.completed,
   }));
 
@@ -163,7 +161,6 @@ export async function importArchiveData({ rawPeople, rawChecklists, replaceExist
     .filter((c) => c && String(c.title || '').trim())
     .map((c) => ({
       title: String(c.title).trim(),
-      category: VALID_CHECKLIST_CATEGORIES.includes(c.category) ? c.category : 'other',
       completed: Boolean(c.completed),
       createdBy: user._id,
       updatedBy: user._id,

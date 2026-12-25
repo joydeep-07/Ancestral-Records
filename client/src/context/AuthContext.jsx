@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { authService } from '../services/index.js';
+import { disconnectSocket } from '../services/socketClient.js';
 
 const AuthContext = createContext(null);
 
@@ -28,18 +29,22 @@ export function AuthProvider({ children }) {
     try {
       await authService.logout();
     } finally {
+      disconnectSocket();
       setUser(null);
     }
   }, []);
 
-  const value = {
-    user,
-    setUser,
-    loading,
-    refreshMe,
-    logout,
-    isAdmin: user?.role === 'admin',
-  };
+  const value = useMemo(
+    () => ({
+      user,
+      setUser,
+      loading,
+      refreshMe,
+      logout,
+      isAdmin: user?.role === 'admin',
+    }),
+    [user, loading, refreshMe, logout]
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

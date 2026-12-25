@@ -1,6 +1,7 @@
 import { Person } from '../models/Person.js';
 import { OTP_HOURLY_LIMIT } from '../utils/auth.js';
 import { serializePersonForUser } from '../utils/privacy.js';
+import { emitPeopleUpsert } from '../socket/index.js';
 
 // Lightweight per-email sliding window for hourly OTP rate limiting (max 5/hour)
 const otpRequestHistory = new Map();
@@ -31,6 +32,7 @@ export async function autoLinkUserToPerson(user) {
       if (existing.inviteStatus !== 'joined') {
         existing.inviteStatus = 'joined';
         await existing.save();
+        emitPeopleUpsert([existing]);
       }
       return existing;
     }
@@ -45,6 +47,7 @@ export async function autoLinkUserToPerson(user) {
       matched.inviteStatus = 'joined';
       await matched.save();
     }
+    emitPeopleUpsert([matched]);
     return matched;
   }
 
@@ -104,4 +107,6 @@ export async function createOnboardingParents({ person, fatherName, motherName, 
     person.parentIds = newParentIds;
     await person.save();
   }
+
+  return [fatherDoc, motherDoc].filter(Boolean);
 }

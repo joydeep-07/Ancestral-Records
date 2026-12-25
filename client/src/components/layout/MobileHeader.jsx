@@ -3,7 +3,7 @@ import ThemeToggle from '../common/ThemeToggle.jsx';
 
 export default function MobileHeader({ open, onToggle, onAddPerson }) {
   return (
-    <header className="md:hidden sticky top-0 z-30 h-14 bg-[var(--bg-header-glass)] backdrop-blur-md border-b border-[var(--border-secondary)] px-3 flex items-center justify-between gap-2">
+    <header className="md:hidden sticky top-0 z-30 h-14 bg-transparent border-b border-[var(--border-secondary)] px-3 flex items-center justify-between gap-2">
       <div className="flex items-center gap-2.5 min-w-0">
         <button
           type="button"

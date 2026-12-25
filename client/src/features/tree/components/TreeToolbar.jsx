@@ -22,7 +22,7 @@ export default function TreeToolbar({
   onCenterSubject,
 }) {
   return (
-    <div className="z-20 px-5 sm:px-7 pt-4 pb-2 flex flex-wrap items-center justify-between gap-3 pointer-events-none">
+    <div className="absolute top-0 inset-x-0 z-20 bg-transparent px-5 sm:px-7 pt-4 pb-2 flex flex-wrap items-center justify-between gap-3 pointer-events-none">
       <div className="flex flex-wrap items-center gap-2.5 pointer-events-auto">
         <SearchInput
           value={query}

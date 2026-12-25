@@ -14,12 +14,6 @@ export const BRANCH_OPTIONS = [
   { id: 'maternal', label: 'Maternal' },
 ];
 
-export const CHECKLIST_CATEGORIES = [
-  { id: 'family_oral_history', label: 'Oral History' },
-  { id: 'archive_research', label: 'Archive Research' },
-  { id: 'other', label: 'Other' },
-];
-
 export const GENDER_OPTIONS = [
   { value: 'Unknown', label: 'Unknown' },
   { value: 'M', label: 'Male' },

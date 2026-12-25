@@ -1,6 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Users } from 'lucide-react';
-import { dataService, userService } from '../../../services/index.js';
+import { SOCKET_EVENTS } from '../../../constants/socketEvents.js';
+import {
+  dataService,
+  getSocket,
+  isSocketConnected,
+  userService,
+} from '../../../services/index.js';
 import { Modal } from '../../../components/ui/Modal.jsx';
 import AlertBanner from '../../../components/common/AlertBanner.jsx';
 import DataBackupTab from './DataBackupTab.jsx';
@@ -8,13 +14,27 @@ import UsersRolesTab from './UsersRolesTab.jsx';
 
 export default function DataAndAdminModal({ open, user, onClose, onImported }) {
   const [tab, setTab] = useState('data');
-  const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState(null);
   const [replaceExisting, setReplaceExisting] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [users, setUsers] = useState([]);
+  const [usersLoading, setUsersLoading] = useState(false);
+  const [updatingUserId, setUpdatingUserId] = useState(null);
 
   const isAdmin = user?.role === 'admin';
+
+  const loadUsers = useCallback(async () => {
+    setUsersLoading(true);
+    try {
+      const data = await userService.getUsers();
+      setUsers(data.users || []);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setUsersLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -23,22 +43,36 @@ export default function DataAndAdminModal({ open, user, onClose, onImported }) {
     if (isAdmin && tab === 'users') {
       loadUsers();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, tab, isAdmin]);
+  }, [open, tab, isAdmin, loadUsers]);
+
+  // Keep Users & Roles list synchronized in real time for connected admins
+  useEffect(() => {
+    if (!open || !isAdmin) return undefined;
+    const socket = getSocket();
+
+    const handleUserUpdated = (payload) => {
+      const updated = payload?.user;
+      if (!updated?._id) return;
+      const idStr = String(updated._id);
+      setUsers((prev) => {
+        const idx = prev.findIndex((u) => String(u._id) === idStr);
+        if (idx === -1) return [...prev, updated];
+        const next = prev.slice();
+        next[idx] = { ...prev[idx], ...updated };
+        return next;
+      });
+    };
+
+    socket.on(SOCKET_EVENTS.USER_UPDATED, handleUserUpdated);
+    return () => {
+      socket.off(SOCKET_EVENTS.USER_UPDATED, handleUserUpdated);
+    };
+  }, [open, isAdmin]);
 
   if (!open) return null;
 
-  async function loadUsers() {
-    try {
-      const data = await userService.getUsers();
-      setUsers(data.users || []);
-    } catch (err) {
-      setError(err.message);
-    }
-  }
-
   async function handleExport() {
-    setBusy(true);
+    setBusyAction('export');
     setError('');
     setMessage('');
     try {
@@ -58,14 +92,14 @@ export default function DataAndAdminModal({ open, user, onClose, onImported }) {
     } catch (err) {
       setError(err.message);
     } finally {
-      setBusy(false);
+      setBusyAction(null);
     }
   }
 
   async function handleFileImport(e) {
     const file = e.target.files?.[0];
     if (!file) return;
-    setBusy(true);
+    setBusyAction('import');
     setError('');
     setMessage('');
     try {
@@ -75,11 +109,13 @@ export default function DataAndAdminModal({ open, user, onClose, onImported }) {
       setMessage(
         `Imported ${result.importedPeople} people and ${result.importedChecklists} checklist items.`
       );
-      await onImported();
+      if (!isSocketConnected()) {
+        await onImported();
+      }
     } catch (err) {
       setError(err.message || 'Invalid JSON backup file.');
     } finally {
-      setBusy(false);
+      setBusyAction(null);
       e.target.value = '';
     }
   }
@@ -87,12 +123,19 @@ export default function DataAndAdminModal({ open, user, onClose, onImported }) {
   async function handleRoleChange(userId, nextRole) {
     setError('');
     setMessage('');
+    setUpdatingUserId(userId);
     try {
-      await userService.updateUserRole(userId, nextRole);
+      const res = await userService.updateUserRole(userId, nextRole);
+      if (res?.user) {
+        setUsers((prev) =>
+          prev.map((u) => (String(u._id) === String(userId) ? { ...u, role: res.user.role } : u))
+        );
+      }
       setMessage('User role updated.');
-      await loadUsers();
     } catch (err) {
       setError(err.message);
+    } finally {
+      setUpdatingUserId(null);
     }
   }
 
@@ -134,14 +177,19 @@ export default function DataAndAdminModal({ open, user, onClose, onImported }) {
         {tab === 'data' ? (
           <DataBackupTab
             isAdmin={isAdmin}
-            busy={busy}
+            busyAction={busyAction}
             replaceExisting={replaceExisting}
             onReplaceChange={setReplaceExisting}
             onExport={handleExport}
             onFileImport={handleFileImport}
           />
         ) : (
-          <UsersRolesTab users={users} onRoleChange={handleRoleChange} />
+          <UsersRolesTab
+            users={users}
+            loading={usersLoading}
+            updatingUserId={updatingUserId}
+            onRoleChange={handleRoleChange}
+          />
         )}
 
         <AlertBanner variant="success">{message}</AlertBanner>

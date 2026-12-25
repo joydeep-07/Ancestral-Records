@@ -23,9 +23,56 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <style>
+      html, body { margin: 0; }
+      .app-preloader {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        background-color: #121212;
+        color: #787878;
+      }
+      .app-preloader-spinner {
+        width: 28px;
+        height: 28px;
+        border-radius: 9999px;
+        border: 2px solid rgba(255, 255, 255, 0.18);
+        border-top-color: #f5c147;
+        animation: appPreloaderSpin 1s linear infinite;
+      }
+      .app-preloader-label {
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+      [data-theme="light"] .app-preloader {
+        background-color: #f7f7f5;
+        color: #71717a;
+      }
+      [data-theme="light"] .app-preloader-spinner {
+        border-color: rgba(20, 20, 22, 0.22);
+        border-top-color: #c9860d;
+      }
+      @keyframes appPreloaderSpin {
+        to { transform: rotate(360deg); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .app-preloader-spinner { animation: none; }
+      }
+    </style>
   </head>
   <body class="antialiased">
-    <div id="root"></div>
+    <div id="root">
+      <div class="app-preloader" role="status" aria-live="polite">
+        <span class="app-preloader-spinner" aria-hidden="true"></span>
+        <span class="app-preloader-label">Opening Family Map…</span>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

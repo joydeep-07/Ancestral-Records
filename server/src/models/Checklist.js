@@ -8,11 +8,6 @@ const checklistSchema = new mongoose.Schema(
       trim: true,
       maxlength: 280,
     },
-    category: {
-      type: String,
-      enum: ['family_oral_history', 'archive_research', 'other'],
-      default: 'family_oral_history',
-    },
     completed: {
       type: Boolean,
       default: false,
@@ -33,5 +28,7 @@ const checklistSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
+
+checklistSchema.index({ completed: 1, updatedAt: -1 });
 
 export const Checklist = mongoose.model('Checklist', checklistSchema);

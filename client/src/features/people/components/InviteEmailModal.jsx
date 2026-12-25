@@ -4,6 +4,7 @@ import { peopleService } from '../../../services/index.js';
 import { Modal } from '../../../components/ui/Modal.jsx';
 import { FieldLabel, TextInputField } from '../../../components/ui/FormField.jsx';
 import AlertBanner from '../../../components/common/AlertBanner.jsx';
+import Loading from '../../../components/common/Loading.jsx';
 
 export default function InviteEmailModal({ open, person, people = [], onClose, onUpdated }) {
   const [selectedId, setSelectedId] = useState('');
@@ -186,8 +187,14 @@ export default function InviteEmailModal({ open, person, people = [], onClose, o
               disabled={busy}
               className="mindmap-btn-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-sm text-xs font-medium cursor-pointer"
             >
-              <Send className="w-3.5 h-3.5 text-[var(--accent-amber)]" />
-              {busy ? 'Saving…' : sendInvite ? 'Link & Send Invite' : 'Link Email'}
+              {busy ? (
+                <Loading variant="button" label="Saving…" />
+              ) : (
+                <>
+                  <Send className="w-3.5 h-3.5 text-[var(--accent-amber)]" />
+                  {sendInvite ? 'Link & Send Invite' : 'Link Email'}
+                </>
+              )}
             </button>
           )}
         </div>
