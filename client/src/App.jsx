@@ -51,7 +51,7 @@ export default function App() {
     }
   }, [user, loadWorkspaceData, resetWorkspaceData]);
 
-  // Default the family tree root to the Great-Grandfather once data finishes loading
+  // Default the family tree root to the Grandfather once data finishes loading
   const currentSubjectId = user?.personId || people[0]?._id || null;
   useEffect(() => {
     if (people.length === 0) return;

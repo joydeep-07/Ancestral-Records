@@ -7,10 +7,10 @@ import {
 
 /**
  * Pick the default root person when the Family Tree loads:
- *   1. Direct paternal-line Great-Grandfather (You → Father → Paternal Grandfather → Paternal Great-Grandfather)
- *   2. Any paternal-branch Great-Grandfather / gen -3 ancestor (preferring male)
- *   3. Oldest paternal-branch direct ancestor (if tree has < 3 paternal generations)
- *   4. Maternal/other Great-Grandfather or oldest ancestor ONLY if no paternal ancestors exist
+ *   1. Direct paternal-line Grandfather (You → Father → Paternal Grandfather)
+ *   2. Any paternal-branch Grandfather / gen -2 ancestor (preferring male)
+ *   3. Oldest paternal-branch direct ancestor (if tree has < 2 paternal generations)
+ *   4. Maternal/other Grandfather or oldest ancestor ONLY if no paternal ancestors exist
  *   5. Fallback to subject or first record
  */
 export function findDefaultRootPersonId(people, subjectId) {
@@ -32,10 +32,10 @@ export function findDefaultRootPersonId(people, subjectId) {
     return nonFemale || null;
   };
 
-  // 1. Strict agnatic paternal chain walk: You (0) → Father (1) → Grandfather (2) → Great-Grandfather (3)
+  // 1. Strict agnatic paternal chain walk: You (0) → Father (1) → Grandfather (2)
   const paternalChain = [resolvedSubject];
   let curr = resolvedSubject;
-  for (let step = 0; step < 3; step++) {
+  for (let step = 0; step < 2; step++) {
     const parents = getParentsOf(curr);
     const father = pickFather(parents);
     if (!father || paternalChain.includes(father)) break;
@@ -43,9 +43,9 @@ export function findDefaultRootPersonId(people, subjectId) {
     curr = father;
   }
 
-  // Exact paternal Great-Grandfather (3 steps up strictly through fathers)
-  if (paternalChain.length === 4) {
-    return paternalChain[3];
+  // Exact paternal Grandfather (2 steps up strictly through fathers)
+  if (paternalChain.length === 3) {
+    return paternalChain[2];
   }
 
   // 2. Fallback: paternal branch scoring (strictly preferring paternal over maternal)
@@ -77,23 +77,21 @@ export function findDefaultRootPersonId(people, subjectId) {
     if (isSideRelative) continue;
 
     const isPaternal = branch === 'paternal';
-    const isGreatGrandfather =
-      relLower === 'great-grandfather' ||
-      (relLower.includes('great-grandfather') && !relLower.includes('x great-'));
-    const isGreatGen = gen === -3;
+    const isGrandfather = relLower === 'grandfather';
+    const isGrandGen = gen === -2;
 
     let priority = 99;
     // Paternal side ALWAYS takes priority over maternal side
-    if (isPaternal && isGreatGrandfather) priority = 0;
-    else if (isPaternal && isGreatGen && isMale) priority = 1;
-    else if (isPaternal && isGreatGen && !isFemale) priority = 2;
-    else if (isPaternal && isGreatGen) priority = 3;
+    if (isPaternal && isGrandfather) priority = 0;
+    else if (isPaternal && isGrandGen && isMale) priority = 1;
+    else if (isPaternal && isGrandGen && !isFemale) priority = 2;
+    else if (isPaternal && isGrandGen) priority = 3;
     else if (isPaternal && isMale) priority = 4;
     else if (isPaternal) priority = 5;
     // Maternal / other only if no paternal ancestor exists
-    else if (isGreatGrandfather) priority = 20;
-    else if (isGreatGen && isMale) priority = 21;
-    else if (isGreatGen) priority = 22;
+    else if (isGrandfather) priority = 20;
+    else if (isGrandGen && isMale) priority = 21;
+    else if (isGrandGen) priority = 22;
     else priority = 30 + (isMale ? 0 : 1);
 
     scored.push({ id, priority, gen, name: String(p.fullName || '').toLowerCase() });
@@ -103,7 +101,10 @@ export function findDefaultRootPersonId(people, subjectId) {
 
   scored.sort((a, b) => {
     if (a.priority !== b.priority) return a.priority - b.priority;
-    // Prefer closest to great-grandfather (gen -3) or oldest ancestor within same priority
+    // Prefer closest to grandfather (gen -2) or oldest ancestor within same priority
+    const distA = Math.abs(a.gen + 2);
+    const distB = Math.abs(b.gen + 2);
+    if (distA !== distB) return distA - distB;
     if (a.gen !== b.gen) return a.gen - b.gen;
     return a.name.localeCompare(b.name);
   });
