@@ -1,4 +1,4 @@
-import { computeGenerations } from './relationships.js';
+import { computeGenerations, getBranch, getRelationship } from './relationships.js';
 
 export const NODE_HEIGHT = 28;
 export const SELF_HEIGHT = 34;
@@ -61,6 +61,112 @@ function measureTextWidth(text, font) {
  * Couples sit inline inside a single horizontal unit with individually clickable member spans so
  * curves remain razor-sharp and symmetric while every person remains directly interactive.
  */
+/**
+ * Pick the default root person when the Family Tree loads:
+ *   1. Direct paternal-line Great-Grandfather (You → Father → Paternal Grandfather → Paternal Great-Grandfather)
+ *   2. Any paternal-branch Great-Grandfather / gen -3 ancestor (preferring male)
+ *   3. Oldest paternal-branch direct ancestor (if tree has < 3 paternal generations)
+ *   4. Maternal/other Great-Grandfather or oldest ancestor ONLY if no paternal ancestors exist
+ *   5. Fallback to subject or first record
+ */
+export function findDefaultRootPersonId(people, subjectId) {
+  if (!Array.isArray(people) || people.length === 0) return null;
+  const map = new Map(people.map((p) => [String(p._id), p]));
+  const resolvedSubject =
+    subjectId && map.has(String(subjectId)) ? String(subjectId) : String(people[0]._id);
+
+  const getParentsOf = (id) =>
+    (map.get(id)?.parentIds || [])
+      .map(String)
+      .filter((pid) => map.has(pid) && pid !== id);
+
+  const pickFather = (ids) => {
+    if (ids.length === 0) return null;
+    const male = ids.find((pid) => map.get(pid)?.gender === 'M');
+    if (male) return male;
+    const nonFemale = ids.find((pid) => map.get(pid)?.gender !== 'F');
+    return nonFemale || null;
+  };
+
+  // 1. Strict agnatic paternal chain walk: You (0) → Father (1) → Grandfather (2) → Great-Grandfather (3)
+  const paternalChain = [resolvedSubject];
+  let curr = resolvedSubject;
+  for (let step = 0; step < 3; step++) {
+    const parents = getParentsOf(curr);
+    const father = pickFather(parents);
+    if (!father || paternalChain.includes(father)) break;
+    paternalChain.push(father);
+    curr = father;
+  }
+
+  // Exact paternal Great-Grandfather (3 steps up strictly through fathers)
+  if (paternalChain.length === 4) {
+    return paternalChain[3];
+  }
+
+  // 2. Fallback: paternal branch scoring (strictly preferring paternal over maternal)
+  const gens = computeGenerations(people, resolvedSubject);
+  const scored = [];
+
+  for (const p of people) {
+    const id = String(p._id);
+    if (id === resolvedSubject) continue;
+    const rel = String(getRelationship(resolvedSubject, id, map) || '');
+    const relLower = rel.toLowerCase();
+    const branch = getBranch(resolvedSubject, id, map);
+    const gen = gens.get(id) ?? 0;
+    if (gen >= 0) continue;
+
+    const isMale = p.gender === 'M';
+    const isFemale = p.gender === 'F';
+    const isInLaw =
+      relLower.includes('in-law') ||
+      relLower.includes('by marriage') ||
+      relLower.includes('spouse of');
+    if (isInLaw) continue;
+
+    const isSideRelative =
+      relLower.includes('uncle') ||
+      relLower.includes('aunt') ||
+      relLower.includes('cousin') ||
+      relLower.includes('sibling');
+    if (isSideRelative) continue;
+
+    const isPaternal = branch === 'paternal';
+    const isGreatGrandfather =
+      relLower === 'great-grandfather' ||
+      (relLower.includes('great-grandfather') && !relLower.includes('x great-'));
+    const isGreatGen = gen === -3;
+
+    let priority = 99;
+    // Paternal side ALWAYS takes priority over maternal side
+    if (isPaternal && isGreatGrandfather) priority = 0;
+    else if (isPaternal && isGreatGen && isMale) priority = 1;
+    else if (isPaternal && isGreatGen && !isFemale) priority = 2;
+    else if (isPaternal && isGreatGen) priority = 3;
+    else if (isPaternal && isMale) priority = 4;
+    else if (isPaternal) priority = 5;
+    // Maternal / other only if no paternal ancestor exists
+    else if (isGreatGrandfather) priority = 20;
+    else if (isGreatGen && isMale) priority = 21;
+    else if (isGreatGen) priority = 22;
+    else priority = 30 + (isMale ? 0 : 1);
+
+    scored.push({ id, priority, gen, name: String(p.fullName || '').toLowerCase() });
+  }
+
+  if (scored.length === 0) return paternalChain[paternalChain.length - 1] || resolvedSubject;
+
+  scored.sort((a, b) => {
+    if (a.priority !== b.priority) return a.priority - b.priority;
+    // Prefer closest to great-grandfather (gen -3) or oldest ancestor within same priority
+    if (a.gen !== b.gen) return a.gen - b.gen;
+    return a.name.localeCompare(b.name);
+  });
+
+  return scored[0].id;
+}
+
 export function buildTreeLayout(people, subjectId, rootPersonId = null) {
   if (!Array.isArray(people) || people.length === 0) {
     return {
@@ -71,6 +177,7 @@ export function buildTreeLayout(people, subjectId, rootPersonId = null) {
       height: 520,
       genLabels: [],
       activeRootId: null,
+      prevGenerationPersonId: null,
     };
   }
 
@@ -275,11 +382,129 @@ export function buildTreeLayout(people, subjectId, rootPersonId = null) {
   };
 
   const rootUnits = [];
+  let topRoot;
+  let prevGenerationPersonId = null;
 
   if (focusedRootKey) {
-    // Focused interactive root mode: show selected person (and spouse(s)) at root + all descendants
+    // Focused interactive root mode: selected person (+ spouse(s)) is ALWAYS the gradient root pill
     const focused = buildUnit(focusedRootKey, true, true, true);
-    if (focused) rootUnits.push(focused);
+    if (focused) {
+      focused.isRoot = true;
+      rootUnits.push(focused);
+
+      // Determine previous-generation navigation target for Chevron Left
+      const directParents = (parentsOf.get(focusedRootKey) || []).filter((pid) => map.has(pid));
+      const pickPreferredParent = (ids) => {
+        if (ids.length === 0) return null;
+        const male = ids.find((pid) => map.get(pid)?.gender === 'M');
+        if (male) return male;
+        const female = ids.find((pid) => map.get(pid)?.gender === 'F');
+        if (female) return female;
+        return ids[0];
+      };
+
+      if (directParents.length > 0) {
+        prevGenerationPersonId = pickPreferredParent(directParents);
+      } else {
+        // Fallback: check spouse's parents so user can keep navigating upward
+        const spouseParentIds = [];
+        for (const sid of spouseMap.get(focusedRootKey) || []) {
+          for (const pid of parentsOf.get(sid) || []) {
+            if (map.has(pid)) spouseParentIds.push(pid);
+          }
+        }
+        prevGenerationPersonId = pickPreferredParent([...new Set(spouseParentIds)]);
+      }
+
+      // Show direct biological parents (left) and siblings (beside root) as quiet clickable context
+      const parentMembers = directParents.filter((pid) => !placed.has(pid));
+      if (parentMembers.length > 0) {
+        const orderedParents =
+          parentMembers.length === 2
+            ? orderPair(parentMembers[0], parentMembers[1])
+            : [...parentMembers].sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+
+        for (const pid of orderedParents) placed.add(pid);
+
+        // Gather siblings sharing any parent with the focused root
+        const siblingIdsSet = new Set();
+        for (const pid of orderedParents) {
+          for (const cid of childrenByParent.get(pid) || []) {
+            if (!placed.has(cid)) siblingIdsSet.add(cid);
+          }
+        }
+
+        const siblingEntries = [...siblingIdsSet].map((sid) => {
+          placed.add(sid);
+          const u = {
+            id: `unit-sib-${sid}`,
+            members: [sid],
+            primaryId: sid,
+            children: [],
+            parentUnitId: null,
+            gen: gens.get(sid) ?? focused.gen,
+            depth: 0,
+            isRoot: false,
+            isContext: true,
+            isVirtual: false,
+            hasSelf: sid === subjectKey,
+            label: null,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: NODE_HEIGHT,
+            centerY: 0,
+            subtreeHeight: NODE_HEIGHT,
+            memberLayouts: [],
+            separators: [],
+          };
+          unitByMember.set(sid, u);
+          return u;
+        });
+
+        // Sort active root naturally alongside siblings by birth year, then name
+        const siblingsAndRoot = [...siblingEntries, focused].sort((a, b) => {
+          const byA = extractYear(map.get(a.primaryId)?.birthDate);
+          const byB = extractYear(map.get(b.primaryId)?.birthDate);
+          if (byA && byB && byA !== byB) return byA - byB;
+          return nameOf(a.primaryId).localeCompare(nameOf(b.primaryId));
+        });
+
+        const parentUnit = {
+          id: `unit-par-${orderedParents.join('-')}`,
+          members: orderedParents,
+          primaryId: orderedParents[0],
+          children: siblingsAndRoot,
+          parentUnitId: null,
+          gen: gens.get(orderedParents[0]) ?? (focused.gen - 1),
+          depth: 0,
+          isRoot: false,
+          isContext: true,
+          isVirtual: false,
+          hasSelf: orderedParents.includes(subjectKey),
+          label: null,
+          x: 0,
+          y: 0,
+          width: 0,
+          height: NODE_HEIGHT,
+          centerY: 0,
+          subtreeHeight: NODE_HEIGHT,
+          memberLayouts: [],
+          separators: [],
+        };
+
+        for (const childUnit of siblingsAndRoot) {
+          childUnit.parentUnitId = parentUnit.id;
+        }
+        for (const pid of orderedParents) {
+          unitByMember.set(pid, parentUnit);
+        }
+
+        topRoot = parentUnit;
+      } else {
+        topRoot = focused;
+      }
+    }
   } else {
     for (const id of candidateRoots) {
       if (placed.has(id) || !isTrueRoot(id)) continue;
@@ -295,36 +520,47 @@ export function buildTreeLayout(people, subjectId, rootPersonId = null) {
       const u = buildUnit(id, false);
       if (u) rootUnits.push(u);
     }
+
+    if (rootUnits.length === 1) {
+      topRoot = rootUnits[0];
+      topRoot.isRoot = true;
+    } else {
+      topRoot = {
+        id: VIRTUAL_ROOT_ID,
+        members: [],
+        primaryId: VIRTUAL_ROOT_ID,
+        children: rootUnits,
+        parentUnitId: null,
+        gen: null,
+        depth: 0,
+        isRoot: true,
+        isVirtual: true,
+        hasSelf: false,
+        label: 'Family Tree',
+        x: 0,
+        y: 0,
+        width: 0,
+        height: ROOT_HEIGHT,
+        centerY: 0,
+        subtreeHeight: ROOT_HEIGHT,
+        memberLayouts: [],
+        separators: [],
+      };
+      for (const ru of rootUnits) ru.parentUnitId = topRoot.id;
+    }
   }
 
-  // Always present a single clean root pill on the left (matching the reference map)
-  let topRoot;
-  if (rootUnits.length === 1) {
-    topRoot = rootUnits[0];
-    topRoot.isRoot = true;
-  } else {
-    topRoot = {
-      id: VIRTUAL_ROOT_ID,
-      members: [],
-      primaryId: VIRTUAL_ROOT_ID,
-      children: rootUnits,
-      parentUnitId: null,
-      gen: null,
-      depth: 0,
-      isRoot: true,
-      isVirtual: true,
-      hasSelf: false,
-      label: 'Family Tree',
-      x: 0,
-      y: 0,
-      width: 0,
-      height: ROOT_HEIGHT,
-      centerY: 0,
-      subtreeHeight: ROOT_HEIGHT,
-      memberLayouts: [],
-      separators: [],
+  if (!topRoot) {
+    return {
+      nodes: [],
+      units: [],
+      edges: [],
+      width: 960,
+      height: 520,
+      genLabels: [],
+      activeRootId: null,
+      prevGenerationPersonId: null,
     };
-    for (const ru of rootUnits) ru.parentUnitId = topRoot.id;
   }
 
   // Flatten units & assign exact depth, fonts, and measured horizontal widths
@@ -623,6 +859,7 @@ export function buildTreeLayout(people, subjectId, rootPersonId = null) {
     genLabels,
     unitByMember,
     activeRootId: focusedRootKey,
+    prevGenerationPersonId,
   };
 }
 

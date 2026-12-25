@@ -10,7 +10,7 @@ import {
   X,
   Plus,
   Users,
-  ArrowUpLeft,
+  ChevronLeft,
   RotateCcw,
   Info,
 } from 'lucide-react';
@@ -63,12 +63,9 @@ export default function TreeCanvas({
     ? peopleMap.get(layout.activeRootId) || null
     : null;
 
-  const activeRootParents = useMemo(() => {
-    if (!activeRootPerson) return [];
-    return (activeRootPerson.parentIds || [])
-      .map((id) => peopleMap.get(String(id)))
-      .filter(Boolean);
-  }, [activeRootPerson, peopleMap]);
+  const prevGenerationPerson = layout.prevGenerationPersonId
+    ? peopleMap.get(layout.prevGenerationPersonId) || null
+    : null;
 
   // Structural signature so GSAP transition runs on root switch or structural change
   const layoutSignature = useMemo(() => {
@@ -305,9 +302,9 @@ export default function TreeCanvas({
 
       const targetNode = layout.nodes.find((n) => n.id === String(subjectId));
       if (!targetNode) {
-        // If "You" is not in the currently focused root subtree, return to full tree and focus You
-        if (layout.activeRootId && onSetRoot) {
-          onSetRoot(null);
+        // If "You" is not in the currently displayed subtree, focus directly on You
+        if (subjectId && peopleMap.has(String(subjectId)) && onSetRoot) {
+          onSetRoot(String(subjectId));
           return;
         }
         fitWholeTree(animate);
@@ -324,7 +321,7 @@ export default function TreeCanvas({
         vp.scrollTop = Math.max(0, targetNode.centerY * nextScale - vp.clientHeight / 2);
       }
     },
-    [layout.nodes, layout.activeRootId, subjectId, onSetRoot, fitWholeTree, animateZoomToPoint]
+    [layout.nodes, subjectId, peopleMap, onSetRoot, fitWholeTree, animateZoomToPoint]
   );
 
   const handleNodeClick = useCallback(
@@ -601,8 +598,6 @@ export default function TreeCanvas({
       {/* Minimalist floating toolbar */}
       <div className="z-20 px-5 sm:px-7 pt-4 pb-2 flex flex-wrap items-center justify-between gap-3 pointer-events-none">
         <div className="flex flex-wrap items-center gap-2.5 pointer-events-auto">
-         
-
           {/* Search */}
           <div className="relative bg-[var(--bg-glass)] backdrop-blur-md rounded-sm border border-[var(--border-primary)] focus-within:border-[var(--input-focus-border)] transition">
             <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2" />
@@ -616,7 +611,7 @@ export default function TreeCanvas({
             {query && (
               <button
                 type="button"
-                onClick={() => setQuery('')}
+                onClick={() => setQuery("")}
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                 aria-label="Clear search"
               >
@@ -635,8 +630,8 @@ export default function TreeCanvas({
                   onClick={() => setBranch(opt.id)}
                   className={`px-2.5 py-1 rounded-xs text-[11px] font-medium transition cursor-pointer ${
                     branch === opt.id
-                      ? 'bg-[var(--bg-active)] text-[var(--text-primary)]'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                      ? "bg-[var(--bg-active)] text-[var(--text-primary)]"
+                      : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                   }`}
                 >
                   {opt.label}
@@ -645,18 +640,41 @@ export default function TreeCanvas({
             </div>
           )}
 
-          {/* Active Root Navigation Pill */}
+          {/* Active Root Navigation Pill with Chevron Left Previous-Generation Button */}
           {activeRootPerson && (
             <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-[var(--bg-glass)] backdrop-blur-md border border-[var(--border-primary)] text-[11px] text-[var(--text-body)] animate-fade-slide">
+              <button
+                type="button"
+                disabled={!prevGenerationPerson}
+                onClick={() =>
+                  prevGenerationPerson &&
+                  onSetRoot?.(String(prevGenerationPerson._id))
+                }
+                title={
+                  prevGenerationPerson
+                    ? `Previous generation: ${prevGenerationPerson.fullName}`
+                    : "No earlier generation recorded"
+                }
+                aria-label={
+                  prevGenerationPerson
+                    ? `Navigate to previous generation: ${prevGenerationPerson.fullName}`
+                    : "No earlier generation recorded"
+                }
+                className="w-5 h-5 rounded-xs inline-flex items-center justify-center border border-[var(--border-primary)] bg-[var(--bg-subtle)] text-[var(--text-primary)] hover:bg-[var(--bg-hover-strong)] hover:border-[var(--accent-amber)] disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:bg-[var(--bg-subtle)] disabled:hover:border-[var(--border-primary)] transition cursor-pointer shrink-0"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
               <span
                 className="w-1.5 h-1.5 rounded-full shrink-0"
-                style={{ background: 'var(--accent-gradient)' }}
+                style={{ background: "var(--accent-gradient)" }}
               />
               <span className="text-[var(--text-muted)]">Root:</span>
               <span className="font-semibold text-[var(--text-primary)] max-w-[150px] truncate">
                 {activeRootPerson.fullName}
               </span>
-              <span className="text-[var(--text-subtle)]">({layout.nodes.length})</span>
+              <span className="text-[var(--text-subtle)]">
+                ({layout.nodes.length})
+              </span>
               <div className="w-px h-3.5 bg-[var(--border-primary)] mx-0.5" />
               <button
                 type="button"
@@ -667,19 +685,6 @@ export default function TreeCanvas({
                 <Info className="w-3 h-3" />
                 <span className="hidden sm:inline">Details</span>
               </button>
-              {activeRootParents[0] && (
-                <button
-                  type="button"
-                  onClick={() => onSetRoot?.(String(activeRootParents[0]._id))}
-                  title={`Move root up to ${activeRootParents[0].fullName}`}
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer"
-                >
-                  <ArrowUpLeft className="w-3 h-3" />
-                  <span className="hidden md:inline max-w-[110px] truncate">
-                    {activeRootParents[0].fullName}
-                  </span>
-                </button>
-              )}
               <button
                 type="button"
                 onClick={() => onSetRoot?.(null)}
@@ -747,10 +752,11 @@ export default function TreeCanvas({
         <div className="z-20 absolute top-16 left-1/2 -translate-x-1/2 flex items-center gap-2 px-3.5 py-1.5 rounded-xs bg-[var(--bg-elevated)] backdrop-blur text-[var(--text-primary)] shadow-[var(--shadow-floating)] border border-[var(--border-strong)] text-[11.5px]">
           <span
             className="w-2 h-2 rounded-full animate-pulse"
-            style={{ background: 'var(--accent-gradient)' }}
+            style={{ background: "var(--accent-gradient)" }}
           />
           <span className="max-w-[200px] sm:max-w-xs truncate">
-            Focused: <strong>{focusedCluster.label}</strong> ({focusedCluster.ids.size} connected)
+            Focused: <strong>{focusedCluster.label}</strong> (
+            {focusedCluster.ids.size} connected)
           </span>
           <button
             type="button"
@@ -772,9 +778,9 @@ export default function TreeCanvas({
         onDoubleClick={handleDoubleClick}
         onTouchEnd={handleTouchEnd}
         onWheel={handleWheel}
-        style={{ touchAction: 'pan-x pan-y' }}
+        style={{ touchAction: "pan-x pan-y" }}
         className={`flex-1 relative overflow-auto select-none mindmap-scroll ${
-          dragging ? 'cursor-grabbing' : 'cursor-grab'
+          dragging ? "cursor-grabbing" : "cursor-grab"
         }`}
       >
         <div
@@ -782,23 +788,23 @@ export default function TreeCanvas({
           style={{
             width: `${scaledWidth}px`,
             height: `${scaledHeight}px`,
-            minWidth: '100%',
-            minHeight: '100%',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            position: 'relative',
+            minWidth: "100%",
+            minHeight: "100%",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            position: "relative",
           }}
         >
           <div
             ref={stageRef}
             style={{
               transform: `scale(${scale})`,
-              transformOrigin: 'center center',
+              transformOrigin: "center center",
               width: `${layout.width}px`,
               height: `${layout.height}px`,
               flexShrink: 0,
-              transition: 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)',
+              transition: "transform 180ms cubic-bezier(0.22, 1, 0.36, 1)",
             }}
             className="relative"
           >
@@ -810,7 +816,7 @@ export default function TreeCanvas({
             >
               <g>
                 {layout.edges
-                  .filter((e) => e.type === 'parent')
+                  .filter((e) => e.type === "parent")
                   .map((edge) => {
                     const fromUnit = unitMap.get(edge.fromUnitId);
                     const toUnit = unitMap.get(edge.toUnitId);
@@ -819,23 +825,30 @@ export default function TreeCanvas({
                       (fromUnit && toUnit && unitMatchesFilterDeep(toUnit));
 
                     const inHoverLineage =
-                      !highlightedLineage || highlightedLineage.edgeIds.has(edge.id);
+                      !highlightedLineage ||
+                      highlightedLineage.edgeIds.has(edge.id);
 
                     const inFocus =
                       !focusedCluster ||
-                      edge.branchIds?.some((bid) => focusedCluster.ids.has(bid));
+                      edge.branchIds?.some((bid) =>
+                        focusedCluster.ids.has(bid),
+                      );
 
                     const isHighlighted = Boolean(
-                      (highlightedLineage && highlightedLineage.edgeIds.has(edge.id)) ||
-                        (focusedCluster &&
-                          (edge.fromIds.some((id) => focusedCluster.ids.has(id)) ||
-                            edge.toIds.some((id) => focusedCluster.ids.has(id))))
+                      (highlightedLineage &&
+                        highlightedLineage.edgeIds.has(edge.id)) ||
+                      (focusedCluster &&
+                        (edge.fromIds.some((id) =>
+                          focusedCluster.ids.has(id),
+                        ) ||
+                          edge.toIds.some((id) => focusedCluster.ids.has(id)))),
                     );
 
                     let opacity = 0.56;
                     if (!filterMatch) opacity = 0.08;
                     else if (focusedCluster && !inFocus) opacity = 0.08;
-                    else if (highlightedLineage && !inHoverLineage) opacity = 0.1;
+                    else if (highlightedLineage && !inHoverLineage)
+                      opacity = 0.1;
                     else if (isHighlighted) opacity = 0.96;
 
                     return (
@@ -844,12 +857,17 @@ export default function TreeCanvas({
                         data-anim="bezier-solid"
                         d={edge.d}
                         fill="none"
-                        stroke={isHighlighted ? 'var(--curve-stroke-active)' : 'var(--curve-stroke)'}
+                        stroke={
+                          isHighlighted
+                            ? "var(--curve-stroke-active)"
+                            : "var(--curve-stroke)"
+                        }
                         strokeWidth={isHighlighted ? 1.45 : 1.05}
                         strokeLinecap="round"
                         opacity={opacity}
                         style={{
-                          transition: 'opacity 220ms ease, stroke-width 180ms ease, stroke 180ms ease',
+                          transition:
+                            "opacity 220ms ease, stroke-width 180ms ease, stroke 180ms ease",
                         }}
                       />
                     );
@@ -858,13 +876,13 @@ export default function TreeCanvas({
 
               <g data-anim="bezier-soft">
                 {layout.edges
-                  .filter((e) => e.type === 'spouse')
+                  .filter((e) => e.type === "spouse")
                   .map((edge) => {
                     const isFilterMatch =
                       !hasActiveFilter ||
                       edge.branchIds?.some((id) => matchesFilter(id));
                     const isHoveredEdge = Boolean(
-                      hoveredId && edge.branchIds?.includes(hoveredId)
+                      hoveredId && edge.branchIds?.includes(hoveredId),
                     );
                     const inFocus =
                       !focusedCluster ||
@@ -875,7 +893,11 @@ export default function TreeCanvas({
                         key={edge.id}
                         d={edge.d}
                         fill="none"
-                        stroke={isHoveredEdge ? 'var(--curve-spouse-active)' : 'var(--curve-spouse)'}
+                        stroke={
+                          isHoveredEdge
+                            ? "var(--curve-spouse-active)"
+                            : "var(--curve-spouse)"
+                        }
                         strokeWidth={isHoveredEdge ? 1.4 : 1.0}
                         strokeDasharray="3 4"
                         strokeLinecap="round"
@@ -888,7 +910,9 @@ export default function TreeCanvas({
                                 ? 0.92
                                 : 0.48
                         }
-                        style={{ transition: 'opacity 220ms ease, stroke 180ms ease' }}
+                        style={{
+                          transition: "opacity 220ms ease, stroke 180ms ease",
+                        }}
                       />
                     );
                   })}
@@ -905,10 +929,12 @@ export default function TreeCanvas({
                 unit.isVirtual ||
                 unit.members.some((mid) => focusedCluster.ids.has(mid));
 
-              let unitOpacity = 1;
+              let unitOpacity = unit.isContext ? 0.76 : 1;
               if (!filterOk) unitOpacity = 0.18;
               else if (focusedCluster && !focusOk) unitOpacity = 0.14;
-              else if (highlightedLineage && !inHoverLineage) unitOpacity = 0.18;
+              else if (highlightedLineage && !inHoverLineage)
+                unitOpacity = 0.18;
+              else if (highlightedLineage && inHoverLineage) unitOpacity = 1;
 
               if (unit.isVirtual) {
                 return (
@@ -921,8 +947,8 @@ export default function TreeCanvas({
                       width: unit.width,
                       height: unit.height,
                       opacity: unitOpacity,
-                      boxShadow: 'var(--shadow-root-glow)',
-                      transition: 'opacity 220ms ease',
+                      boxShadow: "var(--shadow-root-glow)",
+                      transition: "opacity 220ms ease",
                     }}
                     className="absolute mindmap-root-pill flex items-center justify-center"
                   >
@@ -946,15 +972,17 @@ export default function TreeCanvas({
                     width: unit.width,
                     height: unit.height,
                     opacity: unitOpacity,
-                    boxShadow: isRootPill ? 'var(--shadow-root-glow)' : undefined,
-                    transition: 'opacity 220ms ease',
+                    boxShadow: isRootPill
+                      ? "var(--shadow-root-glow)"
+                      : undefined,
+                    transition: "opacity 220ms ease",
                   }}
                   className={`absolute flex items-center ${
                     isRootPill
-                      ? 'mindmap-root-pill'
+                      ? "mindmap-root-pill"
                       : isSelfPill
-                        ? 'mindmap-self-pill'
-                        : ''
+                        ? "mindmap-self-pill"
+                        : ""
                   }`}
                 >
                   {unit.memberLayouts.map((ml, idx) => {
@@ -964,10 +992,12 @@ export default function TreeCanvas({
                     const isActiveRootMember = layout.activeRootId === ml.id;
                     const isHovered = hoveredId === ml.id;
                     const isPending =
-                      p.status === 'pending' ||
-                      (p.fullName || '').toLowerCase().includes('unknown');
-                    const rel = relationshipById.get(ml.id) || 'Relative';
-                    const years = [p.birthDate, p.deathDate].filter(Boolean).join(' – ');
+                      p.status === "pending" ||
+                      (p.fullName || "").toLowerCase().includes("unknown");
+                    const rel = relationshipById.get(ml.id) || "Relative";
+                    const years = [p.birthDate, p.deathDate]
+                      .filter(Boolean)
+                      .join(" – ");
                     const sep = unit.separators[idx];
 
                     return (
@@ -977,40 +1007,50 @@ export default function TreeCanvas({
                           data-node-btn="true"
                           onMouseEnter={() => setHoveredId(ml.id)}
                           onMouseLeave={() =>
-                            setHoveredId((curr) => (curr === ml.id ? null : curr))
+                            setHoveredId((curr) =>
+                              curr === ml.id ? null : curr,
+                            )
                           }
                           onFocus={() => setHoveredId(ml.id)}
                           onBlur={() =>
-                            setHoveredId((curr) => (curr === ml.id ? null : curr))
+                            setHoveredId((curr) =>
+                              curr === ml.id ? null : curr,
+                            )
                           }
                           onClick={() => handleNodeClick(p)}
                           style={{
-                            position: 'absolute',
+                            position: "absolute",
                             left: ml.offsetX,
                             top: 0,
                             height: unit.height,
                             width: ml.width,
                           }}
-                          title={`${p.fullName} · ${isSelf ? 'You' : rel}${years ? ` (${years})` : ''}`}
+                          title={`${p.fullName} · ${isSelf ? "You" : rel}${years ? ` (${years})` : ""}`}
                           className={`flex items-center justify-center whitespace-nowrap cursor-pointer bg-transparent border-0 p-0 focus:outline-none transition-colors duration-150 ${
                             isRootPill
-                              ? 'text-[15px] font-semibold tracking-tight'
-                              : 'text-[13px] font-medium tracking-[0.005em]'
+                              ? "text-[15px] font-semibold tracking-tight"
+                              : "text-[13px] font-medium tracking-[0.005em]"
                           } ${
                             isSelected || (isActiveRootMember && isHovered)
-                              ? 'text-[var(--accent-amber)]'
+                              ? "text-[var(--accent-amber)]"
                               : isHovered
-                                ? 'text-[var(--text-strong)]'
+                                ? "text-[var(--text-strong)]"
                                 : isRootPill
-                                  ? 'text-[var(--text-primary)] hover:text-[var(--text-strong)]'
+                                  ? "text-[var(--text-primary)] hover:text-[var(--text-strong)]"
                                   : isPending
-                                    ? 'text-[var(--node-text-pending)] italic hover:text-[var(--text-primary)]'
+                                    ? "text-[var(--node-text-pending)] italic hover:text-[var(--text-primary)]"
                                     : isSelf
-                                      ? 'text-[var(--text-primary)] hover:text-[var(--text-strong)]'
-                                      : 'text-[var(--node-text)] hover:text-[var(--text-strong)]'
+                                      ? "text-[var(--text-primary)] hover:text-[var(--text-strong)]"
+                                      : "text-[var(--node-text)] hover:text-[var(--text-strong)]"
                           }`}
                         >
-                          <span className={isSelected ? 'underline decoration-[var(--accent-amber)]/70 underline-offset-4' : ''}>
+                          <span
+                            className={
+                              isSelected
+                                ? "underline decoration-[var(--accent-amber)]/70 underline-offset-4"
+                                : ""
+                            }
+                          >
                             {p.fullName}
                           </span>
                         </button>
@@ -1019,7 +1059,7 @@ export default function TreeCanvas({
                           <span
                             aria-hidden="true"
                             style={{
-                              position: 'absolute',
+                              position: "absolute",
                               left: sep.offsetX,
                               top: 0,
                               height: unit.height,
@@ -1038,51 +1078,70 @@ export default function TreeCanvas({
             })}
 
             {/* Minimal floating tooltip on hover */}
-            {hoveredNode && (() => {
-              const p = hoveredNode.person;
-              const isSelf = hoveredNode.id === String(subjectId);
-              const isCurrentRoot = layout.activeRootId === hoveredNode.id;
-              const rel = isSelf ? 'You' : relationshipById.get(hoveredNode.id) || 'Relative';
-              const years = [p.birthDate, p.deathDate].filter(Boolean).join(' – ');
-              const isPending =
-                p.status === 'pending' ||
-                (p.fullName || '').toLowerCase().includes('unknown');
-              const showBelow = hoveredNode.y < 84;
+            {hoveredNode &&
+              (() => {
+                const p = hoveredNode.person;
+                const isSelf = hoveredNode.id === String(subjectId);
+                const isCurrentRoot = layout.activeRootId === hoveredNode.id;
+                const rel = isSelf
+                  ? "You"
+                  : relationshipById.get(hoveredNode.id) || "Relative";
+                const years = [p.birthDate, p.deathDate]
+                  .filter(Boolean)
+                  .join(" – ");
+                const isPending =
+                  p.status === "pending" ||
+                  (p.fullName || "").toLowerCase().includes("unknown");
+                const showBelow = hoveredNode.y < 84;
 
-              return (
-                <div
-                  style={{
-                    left: hoveredNode.centerX,
-                    top: showBelow ? hoveredNode.y + hoveredNode.height + 10 : hoveredNode.y - 10,
-                    transform: showBelow ? 'translate(-50%, 0)' : 'translate(-50%, -100%)',
-                  }}
-                  className="absolute z-30 pointer-events-none px-3 py-1.5 rounded-sm bg-[var(--bg-elevated)] border border-[var(--border-primary)] shadow-[var(--shadow-floating)] backdrop-blur-md whitespace-nowrap flex items-center gap-2"
-                >
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                      isPending ? 'bg-[var(--accent-pending)]' : 'bg-[var(--accent-verified)]'
-                    }`}
-                  />
-                  <span className="text-[11px] font-medium text-[var(--text-primary)]">{rel}</span>
-                  {years && (
-                    <>
-                      <span className="text-[var(--text-subtle)]">·</span>
-                      <span className="text-[11px] text-[var(--text-muted)] tabular-nums">{years}</span>
-                    </>
-                  )}
-                  {p.ancestralVillage && (
-                    <>
-                      <span className="text-[var(--text-subtle)]">·</span>
-                      <span className="text-[11px] text-[var(--text-secondary)]">{p.ancestralVillage}</span>
-                    </>
-                  )}
-                  <span className="text-[var(--text-subtle)]">·</span>
-                  <span className="text-[10px] text-[var(--accent-amber)]">
-                    {isCurrentRoot ? 'Click for details' : 'Click to make root'}
-                  </span>
-                </div>
-              );
-            })()}
+                return (
+                  <div
+                    style={{
+                      left: hoveredNode.centerX,
+                      top: showBelow
+                        ? hoveredNode.y + hoveredNode.height + 10
+                        : hoveredNode.y - 10,
+                      transform: showBelow
+                        ? "translate(-50%, 0)"
+                        : "translate(-50%, -100%)",
+                    }}
+                    className="absolute z-30 pointer-events-none px-3 py-1.5 rounded-sm bg-[var(--bg-elevated)] border border-[var(--border-primary)] shadow-[var(--shadow-floating)] backdrop-blur-md whitespace-nowrap flex items-center gap-2"
+                  >
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                        isPending
+                          ? "bg-[var(--accent-pending)]"
+                          : "bg-[var(--accent-verified)]"
+                      }`}
+                    />
+                    <span className="text-[11px] font-medium text-[var(--text-primary)]">
+                      {rel}
+                    </span>
+                    {years && (
+                      <>
+                        <span className="text-[var(--text-subtle)]">·</span>
+                        <span className="text-[11px] text-[var(--text-muted)] tabular-nums">
+                          {years}
+                        </span>
+                      </>
+                    )}
+                    {p.ancestralVillage && (
+                      <>
+                        <span className="text-[var(--text-subtle)]">·</span>
+                        <span className="text-[11px] text-[var(--text-secondary)]">
+                          {p.ancestralVillage}
+                        </span>
+                      </>
+                    )}
+                    <span className="text-[var(--text-subtle)]">·</span>
+                    <span className="text-[10px] text-[var(--accent-amber)]">
+                      {isCurrentRoot
+                        ? "Click for details"
+                        : "Click to make root"}
+                    </span>
+                  </div>
+                );
+              })()}
           </div>
         </div>
 
@@ -1094,29 +1153,39 @@ export default function TreeCanvas({
                 Your family map starts here
               </p>
               <p className="text-[11.5px] text-[var(--text-secondary)] mt-1">
-                Add parents, a spouse, or children to watch branches fan outward.
+                Add parents, a spouse, or children to watch branches fan
+                outward.
               </p>
               <div className="flex flex-wrap items-center justify-center gap-2 mt-3.5">
                 <button
                   type="button"
-                  onClick={() => onQuickAdd({ mode: 'parent', target: people[0] })}
+                  onClick={() =>
+                    onQuickAdd({ mode: "parent", target: people[0] })
+                  }
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-[var(--bg-active)] hover:bg-[var(--bg-hover-strong)] text-[var(--text-primary)] text-[11.5px] font-medium transition cursor-pointer"
                 >
-                  <Plus className="w-3 h-3 text-[var(--accent-amber)]" /> Add Parents
+                  <Plus className="w-3 h-3 text-[var(--accent-amber)]" /> Add
+                  Parents
                 </button>
                 <button
                   type="button"
-                  onClick={() => onQuickAdd({ mode: 'spouse', target: people[0] })}
+                  onClick={() =>
+                    onQuickAdd({ mode: "spouse", target: people[0] })
+                  }
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-[var(--bg-subtle)] hover:bg-[var(--bg-hover)] border border-[var(--border-primary)] text-[var(--text-body)] text-[11.5px] font-medium transition cursor-pointer"
                 >
-                  <Plus className="w-3 h-3 text-[var(--accent-coral)]" /> Add Spouse
+                  <Plus className="w-3 h-3 text-[var(--accent-coral)]" /> Add
+                  Spouse
                 </button>
                 <button
                   type="button"
-                  onClick={() => onQuickAdd({ mode: 'child', target: people[0] })}
+                  onClick={() =>
+                    onQuickAdd({ mode: "child", target: people[0] })
+                  }
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-[var(--bg-subtle)] hover:bg-[var(--bg-hover)] border border-[var(--border-primary)] text-[var(--text-body)] text-[11.5px] font-medium transition cursor-pointer"
                 >
-                  <Plus className="w-3 h-3 text-[var(--accent-magenta)]" /> Add Child
+                  <Plus className="w-3 h-3 text-[var(--accent-magenta)]" /> Add
+                  Child
                 </button>
               </div>
             </div>
@@ -1125,11 +1194,11 @@ export default function TreeCanvas({
       </div>
 
       {/* Minimalist Theme-Aware Legend Bar */}
-      <div className="hidden sm:flex items-center flex-wrap gap-x-5 gap-y-1 px-6 py-2 bg-[var(--bg-primary)] border-t border-[var(--border-secondary)] text-[10.5px] text-[var(--text-muted)]">
+      <div className="hidden sm:flex items-center flex-wrap gap-x-5 gap-y-1 px-6 py-2 bg-[var(--bg-primary)] text-[10.5px] text-[var(--text-muted)]">
         <span className="inline-flex items-center gap-1.5">
           <span
             className="w-4 h-2.5 rounded-xs inline-block"
-            style={{ background: 'var(--accent-gradient)', padding: '1px' }}
+            style={{ background: "var(--accent-gradient)", padding: "1px" }}
           >
             <span className="block w-full h-full bg-[var(--bg-primary)] rounded-xs" />
           </span>
@@ -1137,19 +1206,22 @@ export default function TreeCanvas({
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span
-            className="w-5 border-t inline-block"
-            style={{ borderColor: 'var(--curve-stroke)' }}
-          />{' '}
-          Lineage
+            className="w-3 border-t inline-block"
+            style={{ borderColor: "var(--curve-stroke)" }}
+          />{" "}
+          Bloodline
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="text-[var(--node-sep)] font-medium">&amp;</span> Couple
+          <span className="text-[var(--node-sep)] font-medium">&amp;</span>{" "}
+          Couple
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="italic text-[var(--node-text-pending)]">Name</span> Pending
+          <span className="italic text-[var(--node-text-pending)]">Name</span>{" "}
+          Pending
         </span>
-        <span className="ml-auto text-[var(--text-subtle)]">
-          Click any name to make root · Click active root for details · Hover to trace · Double-tap to focus
+        <span className="ml-auto text-[9px] text-[var(--text-subtle)]">
+          Click any name to make root · Click active root for details · Hover to
+          trace · Double-tap to focus
         </span>
       </div>
     </div>

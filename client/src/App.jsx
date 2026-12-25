@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { TreePine } from 'lucide-react';
 import { useAuth } from './context/AuthContext.jsx';
 import { api } from './lib/api.js';
+import { findDefaultRootPersonId } from './lib/treeLayout.js';
 import OtpLoginView from './components/OtpLoginView.jsx';
 import OnboardingView from './components/OnboardingView.jsx';
 import Navbar from './components/Navbar.jsx';
@@ -22,6 +23,7 @@ export default function App() {
 
   const [selectedPersonId, setSelectedPersonId] = useState(null);
   const [rootPersonId, setRootPersonId] = useState(null);
+  const didInitDefaultRootRef = useRef(false);
   const [formState, setFormState] = useState({ open: false, mode: 'new', target: null });
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteTarget, setInviteTarget] = useState(null);
@@ -57,9 +59,22 @@ export default function App() {
       setChecklists([]);
       setSelectedPersonId(null);
       setRootPersonId(null);
+      didInitDefaultRootRef.current = false;
       setNavOpen(false);
     }
   }, [user, loadWorkspaceData]);
+
+  // Default the family tree root to the Great-Grandfather once data finishes loading
+  const currentSubjectId = user?.personId || people[0]?._id || null;
+  useEffect(() => {
+    if (people.length === 0) return;
+    if (didInitDefaultRootRef.current) return;
+    didInitDefaultRootRef.current = true;
+    const defaultRootId = findDefaultRootPersonId(people, currentSubjectId);
+    if (defaultRootId) {
+      setRootPersonId(defaultRootId);
+    }
+  }, [people, currentSubjectId]);
 
   if (loading) {
     return (
