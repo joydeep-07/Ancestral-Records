@@ -1,4 +1,4 @@
-import { AUTH_COOKIE_NAME, verifySessionToken } from '../lib/auth.js';
+import { AUTH_COOKIE_NAME, verifySessionToken } from '../utils/auth.js';
 import { User } from '../models/User.js';
 
 export async function requireAuth(req, res, next) {

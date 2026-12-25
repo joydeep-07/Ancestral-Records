@@ -9,7 +9,7 @@
     "dev:client": "npm --prefix client run dev",
     "start:server": "npm --prefix server start",
     "build:client": "npm --prefix client run build",
-    "test": "node --test client/src/lib/relationships.test.js",
+    "test": "node --test client/src/utils/relationships/relationships.test.js",
     "test:client": "npm --prefix client test"
   }
 }

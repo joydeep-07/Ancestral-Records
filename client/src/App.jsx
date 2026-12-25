@@ -1,26 +1,35 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { TreePine } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from './context/AuthContext.jsx';
-import { api } from './lib/api.js';
-import { findDefaultRootPersonId } from './lib/treeLayout.js';
-import OtpLoginView from './components/OtpLoginView.jsx';
-import OnboardingView from './components/OnboardingView.jsx';
-import Navbar from './components/Navbar.jsx';
-import TreeCanvas from './components/TreeCanvas.jsx';
-import GenerationLedger from './components/GenerationLedger.jsx';
-import ResearchChecklist from './components/ResearchChecklist.jsx';
-import PersonDrawer from './components/PersonDrawer.jsx';
-import PersonFormModal from './components/PersonFormModal.jsx';
-import InviteEmailModal from './components/InviteEmailModal.jsx';
-import DataAndAdminModal from './components/DataAndAdminModal.jsx';
+import { useToast, useWorkspaceData } from './hooks/index.js';
+import { checklistService, peopleService } from './services/index.js';
+import LoadingScreen from './components/layout/LoadingScreen.jsx';
+import Navbar from './components/layout/Navbar.jsx';
+import Toast from './components/common/Toast.jsx';
+import { OnboardingView, OtpLoginView } from './features/auth/index.js';
+import { TreeCanvas, findDefaultRootPersonId } from './features/tree/index.js';
+import {
+  GenerationLedger,
+  InviteEmailModal,
+  PersonDrawer,
+  PersonFormModal,
+} from './features/people/index.js';
+import { ResearchChecklist } from './features/checklist/index.js';
+import { DataAndAdminModal } from './features/admin/index.js';
 
 export default function App() {
   const { user, setUser, loading, logout, refreshMe } = useAuth();
-  const [activeTab, setActiveTab] = useState('tree');
-  const [people, setPeople] = useState([]);
-  const [checklists, setChecklists] = useState([]);
-  const [dataLoading, setDataLoading] = useState(false);
+  const { toast, showToast } = useToast();
+  const {
+    people,
+    setPeople,
+    checklists,
+    setChecklists,
+    dataLoading,
+    loadWorkspaceData,
+    resetWorkspaceData,
+  } = useWorkspaceData(showToast);
 
+  const [activeTab, setActiveTab] = useState('tree');
   const [selectedPersonId, setSelectedPersonId] = useState(null);
   const [rootPersonId, setRootPersonId] = useState(null);
   const didInitDefaultRootRef = useRef(false);
@@ -29,40 +38,18 @@ export default function App() {
   const [inviteTarget, setInviteTarget] = useState(null);
   const [dataModalOpen, setDataModalOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
-  const [toast, setToast] = useState(null);
-
-  const showToast = useCallback((message, type = 'success') => {
-    setToast({ message, type });
-    setTimeout(() => {
-      setToast((prev) => (prev?.message === message ? null : prev));
-    }, 3600);
-  }, []);
-
-  const loadWorkspaceData = useCallback(async () => {
-    setDataLoading(true);
-    try {
-      const [pRes, cRes] = await Promise.all([api.getPeople(), api.getChecklists()]);
-      setPeople(pRes.people || []);
-      setChecklists(cRes.checklists || []);
-    } catch (err) {
-      showToast(err.message || 'Failed to load family archive.', 'error');
-    } finally {
-      setDataLoading(false);
-    }
-  }, [showToast]);
 
   useEffect(() => {
     if (user && !user.needsOnboarding) {
       loadWorkspaceData();
     } else if (!user) {
-      setPeople([]);
-      setChecklists([]);
+      resetWorkspaceData();
       setSelectedPersonId(null);
       setRootPersonId(null);
       didInitDefaultRootRef.current = false;
       setNavOpen(false);
     }
-  }, [user, loadWorkspaceData]);
+  }, [user, loadWorkspaceData, resetWorkspaceData]);
 
   // Default the family tree root to the Great-Grandfather once data finishes loading
   const currentSubjectId = user?.personId || people[0]?._id || null;
@@ -77,16 +64,7 @@ export default function App() {
   }, [people, currentSubjectId]);
 
   if (loading) {
-    return (
-      <div className="min-h-screen mindmap-canvas-bg flex flex-col items-center justify-center gap-3 text-[var(--text-primary)]">
-        <div className="w-12 h-12 rounded-sm mindmap-root-pill text-[var(--accent-amber)] flex items-center justify-center animate-pulse">
-          <TreePine className="w-6 h-6" />
-        </div>
-        <div className="text-[11px] font-medium tracking-wider uppercase text-[var(--text-muted)]">
-          Opening Family Map…
-        </div>
-      </div>
-    );
+    return <LoadingScreen />;
   }
 
   if (!user) {
@@ -117,7 +95,7 @@ export default function App() {
 
   async function handleSavePerson(payload, editId) {
     if (editId) {
-      const res = await api.updatePerson(editId, payload);
+      const res = await peopleService.updatePerson(editId, payload);
       if (res.inviteWarning) {
         showToast(res.inviteWarning, 'error');
       } else if (res.emailDelivered) {
@@ -126,7 +104,7 @@ export default function App() {
         showToast('Family record updated.');
       }
     } else {
-      const res = await api.createPerson(payload);
+      const res = await peopleService.createPerson(payload);
       setSelectedPersonId(res.person._id);
       if (res.inviteWarning) {
         showToast(res.inviteWarning, 'error');
@@ -143,7 +121,7 @@ export default function App() {
   async function handleDeletePerson(person) {
     if (!window.confirm(`Delete "${person.fullName}" from the archive?`)) return;
     try {
-      await api.deletePerson(person._id);
+      await peopleService.deletePerson(person._id);
       if (String(rootPersonId) === String(person._id)) {
         setRootPersonId(null);
       }
@@ -158,7 +136,7 @@ export default function App() {
 
   async function handleCreateChecklist(payload) {
     try {
-      const res = await api.createChecklist(payload);
+      const res = await checklistService.createChecklist(payload);
       setChecklists((prev) => [res.checklist, ...prev]);
       showToast('Research task added.');
     } catch (err) {
@@ -168,7 +146,7 @@ export default function App() {
 
   async function handleUpdateChecklist(id, payload) {
     try {
-      const res = await api.updateChecklist(id, payload);
+      const res = await checklistService.updateChecklist(id, payload);
       setChecklists((prev) => prev.map((c) => (c._id === id ? res.checklist : c)));
     } catch (err) {
       showToast(err.message, 'error');
@@ -177,7 +155,7 @@ export default function App() {
 
   async function handleDeleteChecklist(id) {
     try {
-      await api.deleteChecklist(id);
+      await checklistService.deleteChecklist(id);
       setChecklists((prev) => prev.filter((c) => c._id !== id));
       showToast('Task removed.');
     } catch (err) {
@@ -313,17 +291,7 @@ export default function App() {
       />
 
       {/* Toast Notification */}
-      {toast && (
-        <div
-          className={`fixed bottom-5 right-5 z-[60] px-4 py-2.5 rounded-sm text-xs font-medium border backdrop-blur-md animate-fade-slide shadow-[var(--shadow-floating)] ${
-            toast.type === 'error'
-              ? 'bg-[var(--accent-danger-bg)] border-[var(--accent-danger-border)] text-[var(--accent-danger)]'
-              : 'bg-[var(--bg-elevated)] border-[var(--btn-primary-border)] text-[var(--text-primary)]'
-          }`}
-        >
-          {toast.message}
-        </div>
-      )}
+      <Toast toast={toast} />
     </div>
   );
 }

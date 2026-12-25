@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { api } from '../lib/api.js';
+import { authService } from '../services/index.js';
 
 const AuthContext = createContext(null);
 
@@ -9,7 +9,7 @@ export function AuthProvider({ children }) {
 
   const refreshMe = useCallback(async () => {
     try {
-      const data = await api.getMe();
+      const data = await authService.getMe();
       setUser(data.user || null);
       return data.user || null;
     } catch {
@@ -26,7 +26,7 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(async () => {
     try {
-      await api.logout();
+      await authService.logout();
     } finally {
       setUser(null);
     }

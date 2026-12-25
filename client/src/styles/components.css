@@ -1,0 +1,89 @@
+/* Centralized Reusable Surface & Accent Components */
+@layer components {
+  .archival-canvas-bg,
+  .mindmap-canvas-bg {
+    background-color: var(--bg-primary);
+  }
+
+  .mindmap-card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-secondary);
+    border-radius: 4px;
+    box-shadow: var(--shadow-card);
+  }
+
+  .mindmap-input {
+    background-color: var(--input-bg);
+    border: 1px solid var(--input-border);
+    color: var(--text-primary);
+    border-radius: 4px;
+    transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+  }
+  .mindmap-input::placeholder {
+    color: var(--input-placeholder);
+  }
+  .mindmap-input:focus {
+    outline: none;
+    border-color: var(--input-focus-border);
+    box-shadow: 0 0 0 3px var(--input-focus-ring);
+    background-color: var(--input-bg-focus);
+  }
+
+  .mindmap-root-pill {
+    position: relative;
+    background: var(--pill-bg);
+    border-radius: 4px;
+    isolation: isolate;
+  }
+  .mindmap-root-pill::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 4px;
+    padding: 1.5px;
+    background: var(--accent-gradient);
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  .mindmap-self-pill {
+    position: relative;
+    background: var(--pill-self-bg);
+    border-radius: 2px;
+    isolation: isolate;
+  }
+  .mindmap-self-pill::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 2px;
+    padding: 1.25px;
+    background: var(--accent-gradient);
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    opacity: 0.88;
+  }
+
+  .mindmap-btn-primary {
+    background: var(--btn-primary-bg);
+    border: 1px solid var(--btn-primary-border);
+    color: var(--btn-primary-text);
+    transition: background 180ms ease, border-color 180ms ease, transform 150ms ease;
+  }
+  .mindmap-btn-primary:hover:not(:disabled) {
+    background: var(--btn-primary-bg-hover);
+    border-color: var(--btn-primary-border-hover);
+  }
+  .mindmap-btn-primary:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
