@@ -12,6 +12,7 @@ import PersonDrawer from './components/PersonDrawer.jsx';
 import PersonFormModal from './components/PersonFormModal.jsx';
 import InviteEmailModal from './components/InviteEmailModal.jsx';
 import DataAndAdminModal from './components/DataAndAdminModal.jsx';
+import AssistantSidebar from './components/AssistantSidebar.jsx';
 
 export default function App() {
   const { user, setUser, loading, logout, refreshMe } = useAuth();
@@ -25,6 +26,7 @@ export default function App() {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteTarget, setInviteTarget] = useState(null);
   const [dataModalOpen, setDataModalOpen] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const [toast, setToast] = useState(null);
 
   const showToast = useCallback((message, type = 'success') => {
@@ -54,6 +56,7 @@ export default function App() {
       setPeople([]);
       setChecklists([]);
       setSelectedPersonId(null);
+      setAssistantOpen(false);
     }
   }, [user, loadWorkspaceData]);
 
@@ -164,56 +167,75 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#faf7f2]">
-      <Navbar
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
+    <div className="min-h-screen flex bg-[#faf7f2]">
+      {/* Collapsible Left AI Family Assistant Sidebar */}
+      <AssistantSidebar
+        open={assistantOpen}
+        onClose={() => setAssistantOpen(false)}
         user={user}
         peopleCount={people.length}
-        onAddPerson={() => setFormState({ open: true, mode: 'new', target: null })}
-        onOpenInvite={() => {
-          setInviteTarget(null);
-          setInviteOpen(true);
+        onSelectPersonId={(id) => {
+          setSelectedPersonId(id);
+          if (window.innerWidth < 768) {
+            setAssistantOpen(false);
+          }
         }}
-        onOpenDataModal={() => setDataModalOpen(true)}
-        onLogout={logout}
       />
 
-      <main className="flex-1">
-        {dataLoading && people.length === 0 ? (
-          <div className="flex items-center justify-center h-80 text-xs text-[#5c6670]">
-            Loading archive…
-          </div>
-        ) : activeTab === 'tree' ? (
-          <TreeCanvas
-            people={people}
-            subjectId={subjectId}
-            selectedId={selectedPersonId}
-            onSelectPerson={(p) => setSelectedPersonId(p._id)}
-            onQuickAdd={({ mode, target }) =>
-              setFormState({ open: true, mode, target: target || null })
-            }
-          />
-        ) : activeTab === 'ledger' ? (
-          <GenerationLedger
-            people={people}
-            subjectId={subjectId}
-            onSelectPerson={(p) => setSelectedPersonId(p._id)}
-            onAddFirst={() => setFormState({ open: true, mode: 'new', target: null })}
-            onInviteEmail={(p) => {
-              setInviteTarget(p);
-              setInviteOpen(true);
-            }}
-          />
-        ) : (
-          <ResearchChecklist
-            items={checklists}
-            onCreate={handleCreateChecklist}
-            onUpdate={handleUpdateChecklist}
-            onDelete={handleDeleteChecklist}
-          />
-        )}
-      </main>
+      {/* Main Workspace (smoothly contracts/expands with desktop sidebar) */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        <Navbar
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          user={user}
+          peopleCount={people.length}
+          assistantOpen={assistantOpen}
+          onToggleAssistant={() => setAssistantOpen((prev) => !prev)}
+          onAddPerson={() => setFormState({ open: true, mode: 'new', target: null })}
+          onOpenInvite={() => {
+            setInviteTarget(null);
+            setInviteOpen(true);
+          }}
+          onOpenDataModal={() => setDataModalOpen(true)}
+          onLogout={logout}
+        />
+
+        <main className="flex-1 min-w-0">
+          {dataLoading && people.length === 0 ? (
+            <div className="flex items-center justify-center h-80 text-xs text-[#5c6670]">
+              Loading archive…
+            </div>
+          ) : activeTab === 'tree' ? (
+            <TreeCanvas
+              people={people}
+              subjectId={subjectId}
+              selectedId={selectedPersonId}
+              onSelectPerson={(p) => setSelectedPersonId(p._id)}
+              onQuickAdd={({ mode, target }) =>
+                setFormState({ open: true, mode, target: target || null })
+              }
+            />
+          ) : activeTab === 'ledger' ? (
+            <GenerationLedger
+              people={people}
+              subjectId={subjectId}
+              onSelectPerson={(p) => setSelectedPersonId(p._id)}
+              onAddFirst={() => setFormState({ open: true, mode: 'new', target: null })}
+              onInviteEmail={(p) => {
+                setInviteTarget(p);
+                setInviteOpen(true);
+              }}
+            />
+          ) : (
+            <ResearchChecklist
+              items={checklists}
+              onCreate={handleCreateChecklist}
+              onUpdate={handleUpdateChecklist}
+              onDelete={handleDeleteChecklist}
+            />
+          )}
+        </main>
+      </div>
 
       {/* Person Detail Drawer */}
       <PersonDrawer

@@ -1,4 +1,17 @@
-import { TreePine, GitFork, Table2, ClipboardCheck, Database, LogOut, UserPlus, Shield, Mail } from 'lucide-react';
+import {
+  TreePine,
+  GitFork,
+  Table2,
+  ClipboardCheck,
+  Database,
+  LogOut,
+  UserPlus,
+  Shield,
+  Mail,
+  PanelLeftOpen,
+  PanelLeftClose,
+  Sparkles,
+} from 'lucide-react';
 
 const TABS = [
   { id: 'tree', label: 'Family Tree', icon: GitFork },
@@ -11,6 +24,8 @@ export default function Navbar({
   setActiveTab,
   user,
   peopleCount,
+  assistantOpen,
+  onToggleAssistant,
   onAddPerson,
   onOpenInvite,
   onOpenDataModal,
@@ -20,16 +35,37 @@ export default function Navbar({
     <header className="sticky top-0 z-30 bg-[#faf7f2]/95 backdrop-blur border-b border-[#e6ddd0]">
       <div className="max-w-[1600px] mx-auto px-4 sm:px-6">
         <div className="flex items-center justify-between h-16 gap-3">
-          {/* Brand */}
+          {/* Left: Sidebar Toggle + Brand */}
           <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              type="button"
+              onClick={onToggleAssistant}
+              title={assistantOpen ? 'Close Family Assistant' : 'Open AI Family Assistant'}
+              aria-label={assistantOpen ? 'Close Family Assistant sidebar' : 'Open AI Family Assistant sidebar'}
+              aria-expanded={assistantOpen}
+              className={`inline-flex items-center gap-1.5 h-9 px-2.5 rounded-xl border text-xs font-medium transition cursor-pointer shrink-0 ${
+                assistantOpen
+                  ? 'bg-[#e9f0ed] border-[#1f4037]/30 text-[#1f4037]'
+                  : 'bg-white hover:bg-[#f6efe4] border-[#d8cdbc] text-[#1f4037]'
+              }`}
+            >
+              {assistantOpen ? (
+                <PanelLeftClose className="w-4 h-4 text-[#1f4037]" />
+              ) : (
+                <PanelLeftOpen className="w-4 h-4 text-[#9a6b2f]" />
+              )}
+              <Sparkles className="w-3.5 h-3.5 text-[#9a6b2f] hidden sm:inline" />
+              <span className={assistantOpen ? 'hidden xl:inline' : 'hidden lg:inline'}>Assistant</span>
+            </button>
+
             <div className="w-9 h-9 rounded-xl bg-[#1f4037] text-[#faf7f2] flex items-center justify-center shrink-0 border border-[#9a6b2f]/40">
               <TreePine className="w-5 h-5" />
             </div>
-            <div className="min-w-0">
-              <div className="font-display text-xl font-semibold text-[#1f4037] leading-none truncate">
+            <div className="shrink-0">
+              <div className="font-display text-xl font-semibold text-[#1f4037] leading-none whitespace-nowrap">
                 Family Tree
               </div>
-              <div className="text-[11px] text-[#5c6670] mt-0.5 truncate hidden sm:block">
+              <div className="text-[11px] text-[#5c6670] mt-0.5 whitespace-nowrap hidden sm:block">
                 {peopleCount} {peopleCount === 1 ? 'record' : 'records'} · Ancestry Archive
               </div>
             </div>

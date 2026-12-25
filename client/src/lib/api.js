@@ -104,4 +104,12 @@ export const api = {
       method: 'PATCH',
       body: JSON.stringify({ role }),
     }),
+
+  // AI Family Assistant
+  getAssistantStatus: () => apiRequest('/api/assistant/status'),
+  askAssistant: (message, history = []) =>
+    apiRequest('/api/assistant/chat', {
+      method: 'POST',
+      body: JSON.stringify({ message, history }),
+    }),
 };
