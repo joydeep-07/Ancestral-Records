@@ -57,15 +57,15 @@ export default function ResearchChecklist({
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-7 space-y-6 animate-fade-slide">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-semibold text-[#f3f3f3] tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-semibold text-[var(--text-primary)] tracking-tight">
             Research Checklist
           </h1>
-          <p className="text-xs text-[#8f8f8f] mt-1">
+          <p className="text-xs text-[var(--text-secondary)] mt-1">
             Shared tasks for family oral history interviews, records, and archive visits.
           </p>
         </div>
         {items.length > 0 && (
-          <div className="text-[11px] font-medium text-[#6ee7b7] bg-[#6ee7b7]/10 border border-[#6ee7b7]/20 px-3 py-1.5 rounded-full self-start sm:self-auto tabular-nums">
+          <div className="text-[11px] font-medium text-[var(--accent-verified)] bg-[var(--accent-verified-bg)] border border-[var(--accent-verified-border)] px-3 py-1.5 rounded-xs self-start sm:self-auto tabular-nums">
             {completedCount} of {items.length} completed
           </div>
         )}
@@ -98,9 +98,9 @@ export default function ResearchChecklist({
         <button
           type="submit"
           disabled={busy || !title.trim()}
-          className="mindmap-btn-primary inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-medium cursor-pointer shrink-0"
+          className="mindmap-btn-primary inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-sm text-xs font-medium cursor-pointer shrink-0"
         >
-          <Plus className="w-4 h-4 text-[#f5c147]" /> Add Task
+          <Plus className="w-4 h-4 text-[var(--accent-amber)]" /> Add Task
         </button>
       </form>
 
@@ -112,10 +112,10 @@ export default function ResearchChecklist({
               key={cat.id}
               type="button"
               onClick={() => setFilterCat(cat.id)}
-              className={`px-3 py-1.5 rounded-lg text-[11px] font-medium transition cursor-pointer border ${
+              className={`px-3 py-1.5 rounded-sm text-[11px] font-medium transition cursor-pointer border ${
                 filterCat === cat.id
-                  ? 'bg-white/[0.12] border-white/[0.15] text-[#f5f5f5]'
-                  : 'bg-[#181818] border-white/[0.07] text-[#8c8c8c] hover:text-[#e0e0e0]'
+                  ? 'bg-[var(--bg-active)] border-[var(--border-primary)] text-[var(--text-primary)]'
+                  : 'bg-[var(--bg-surface)] border-[var(--border-secondary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
               {cat.label}
@@ -130,7 +130,7 @@ export default function ResearchChecklist({
       ) : (
         <div className="space-y-2">
           {visible.length === 0 ? (
-            <div className="mindmap-card text-center py-8 text-xs text-[#7f7f7f]">
+            <div className="mindmap-card text-center py-8 text-xs text-[var(--text-muted)]">
               No tasks in this category yet.
             </div>
           ) : (
@@ -140,17 +140,17 @@ export default function ResearchChecklist({
                 <div
                   key={item._id}
                   className={`mindmap-card p-4 transition flex items-start gap-3 ${
-                    item.completed ? 'opacity-60' : 'hover:border-white/[0.14]'
+                    item.completed ? 'opacity-60' : 'hover:border-[var(--border-primary)]'
                   }`}
                 >
                   <button
                     type="button"
                     onClick={() => onUpdate(item._id, { completed: !item.completed })}
                     aria-label={item.completed ? 'Mark incomplete' : 'Mark complete'}
-                    className={`mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition cursor-pointer ${
+                    className={`mt-0.5 w-5 h-5 rounded-xs border flex items-center justify-center shrink-0 transition cursor-pointer ${
                       item.completed
-                        ? 'bg-[#6ee7b7]/20 border-[#6ee7b7]/50 text-[#6ee7b7]'
-                        : 'border-white/20 hover:border-[#f5c147]/60 bg-[#141414]'
+                        ? 'bg-[var(--accent-verified-bg)] border-[var(--accent-verified-border)] text-[var(--accent-verified)]'
+                        : 'border-[var(--border-strong)] hover:border-[var(--accent-amber)] bg-[var(--input-bg)]'
                     }`}
                   >
                     {item.completed && <Check className="w-3.5 h-3.5" />}
@@ -180,14 +180,14 @@ export default function ResearchChecklist({
                         <button
                           type="button"
                           onClick={() => saveEdit(item._id)}
-                          className="mindmap-btn-primary px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer"
+                          className="mindmap-btn-primary px-3 py-1.5 rounded-sm text-xs font-medium cursor-pointer"
                         >
                           Save
                         </button>
                         <button
                           type="button"
                           onClick={() => setEditingId(null)}
-                          className="p-1.5 rounded-lg text-[#8c8c8c] hover:bg-white/[0.08] cursor-pointer"
+                          className="p-1.5 rounded-sm text-[var(--text-muted)] hover:bg-[var(--bg-hover)] cursor-pointer"
                         >
                           <X className="w-4 h-4" />
                         </button>
@@ -198,12 +198,14 @@ export default function ResearchChecklist({
                       <div className="flex-1 min-w-0">
                         <p
                           className={`text-[13.5px] font-medium break-words ${
-                            item.completed ? 'line-through text-[#7f7f7f]' : 'text-[#ececec]'
+                            item.completed
+                              ? 'line-through text-[var(--text-muted)]'
+                              : 'text-[var(--text-primary)]'
                           }`}
                         >
                           {item.title}
                         </p>
-                        <span className="inline-block mt-1.5 px-2 py-0.5 rounded-full text-[9.5px] font-semibold uppercase tracking-wider bg-white/[0.06] border border-white/[0.08] text-[#f0a36b]">
+                        <span className="inline-block mt-1.5 px-2 py-0.5 rounded-xs text-[9.5px] font-semibold uppercase tracking-wider bg-[var(--bg-subtle)] border border-[var(--border-secondary)] text-[var(--accent-relation)]">
                           {getCategoryLabel(item.category)}
                         </span>
                       </div>
@@ -213,7 +215,7 @@ export default function ResearchChecklist({
                           type="button"
                           onClick={() => startEdit(item)}
                           title="Edit task"
-                          className="w-8 h-8 rounded-lg hover:bg-white/[0.08] text-[#8c8c8c] hover:text-white flex items-center justify-center transition cursor-pointer"
+                          className="w-8 h-8 rounded-sm hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] flex items-center justify-center transition cursor-pointer"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
                         </button>
@@ -221,7 +223,7 @@ export default function ResearchChecklist({
                           type="button"
                           onClick={() => onDelete(item._id)}
                           title="Delete task"
-                          className="w-8 h-8 rounded-lg hover:bg-red-500/10 text-[#8c8c8c] hover:text-red-300 flex items-center justify-center transition cursor-pointer"
+                          className="w-8 h-8 rounded-sm hover:bg-[var(--accent-danger-bg)] text-[var(--text-muted)] hover:text-[var(--accent-danger)] flex items-center justify-center transition cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>

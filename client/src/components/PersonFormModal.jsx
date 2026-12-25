@@ -254,24 +254,24 @@ export default function PersonFormModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/65 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="absolute inset-0 bg-[var(--bg-backdrop)] backdrop-blur-[2px]" onClick={onClose} />
       <form
         onSubmit={handleSubmit}
         className={`relative z-10 w-full ${
           isParentMode ? 'max-w-lg' : 'max-w-2xl'
-        } max-h-[90vh] bg-[#141414] rounded-2xl border border-white/[0.1] shadow-2xl flex flex-col overflow-hidden animate-fade-slide`}
+        } max-h-[90vh] bg-[var(--bg-secondary)] rounded-sm border border-[var(--border-primary)] shadow-[var(--shadow-floating)] flex flex-col overflow-hidden animate-fade-slide`}
       >
-        <div className="px-6 py-4 bg-[#181818] border-b border-white/[0.08] flex items-center justify-between">
+        <div className="px-6 py-4 bg-[var(--bg-surface)] border-b border-[var(--border-secondary)] flex items-center justify-between">
           <div className="flex items-center gap-2 min-w-0">
-            {isParentMode && <Users className="w-4 h-4 text-[#f5c147] shrink-0" />}
-            <h2 className="text-lg font-semibold tracking-tight text-[#f3f3f3] truncate">
+            {isParentMode && <Users className="w-4 h-4 text-[var(--accent-amber)] shrink-0" />}
+            <h2 className="text-lg font-semibold tracking-tight text-[var(--text-primary)] truncate">
               {heading}
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg hover:bg-white/[0.08] flex items-center justify-center text-[#8c8c8c] hover:text-white cursor-pointer shrink-0 transition"
+            className="w-8 h-8 rounded-sm hover:bg-[var(--bg-hover)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer shrink-0 transition"
           >
             <X className="w-4 h-4" />
           </button>
@@ -279,7 +279,7 @@ export default function PersonFormModal({
 
         {isParentMode ? (
           <div className="flex-1 overflow-y-auto p-6 space-y-4">
-            <p className="text-xs text-[#8f8f8f] leading-relaxed">
+            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
               Enter the father&apos;s name, mother&apos;s name, or both. New names are saved as separate family nodes and automatically linked as parents and spouses.
             </p>
 
@@ -337,7 +337,7 @@ export default function PersonFormModal({
             </div>
 
             <div>
-              <label className="block text-[10.5px] font-semibold uppercase tracking-wider text-[#8f8f8f] mb-1.5">
+              <label className="block text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
                 Verification Status
               </label>
               <select
@@ -351,7 +351,7 @@ export default function PersonFormModal({
             </div>
 
             {error && (
-              <div className="text-xs text-red-200 bg-red-500/10 border border-red-500/25 rounded-xl px-3.5 py-2.5">
+              <div className="text-xs text-[var(--accent-danger)] bg-[var(--accent-danger-bg)] border border-[var(--accent-danger-border)] rounded-sm px-3.5 py-2.5">
                 {error}
               </div>
             )}
@@ -360,7 +360,7 @@ export default function PersonFormModal({
           <div className="flex-1 overflow-y-auto p-6 space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="sm:col-span-2">
-                <label className="block text-[10.5px] font-semibold uppercase tracking-wider text-[#8f8f8f] mb-1.5">
+                <label className="block text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
                   Full Name *
                 </label>
                 <input
@@ -374,7 +374,7 @@ export default function PersonFormModal({
               </div>
 
               <div>
-                <label className="block text-[10.5px] font-semibold uppercase tracking-wider text-[#8f8f8f] mb-1.5">
+                <label className="block text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
                   Gender
                 </label>
                 <select
@@ -390,7 +390,7 @@ export default function PersonFormModal({
               </div>
 
               <div>
-                <label className="block text-[10.5px] font-semibold uppercase tracking-wider text-[#8f8f8f] mb-1.5">
+                <label className="block text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
                   Verification Status
                 </label>
                 <select
@@ -483,7 +483,7 @@ export default function PersonFormModal({
                 placeholder="Optional"
               />
               <div>
-                <label className="block text-[10.5px] font-semibold uppercase tracking-wider text-[#8f8f8f] mb-1.5">
+                <label className="block text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
                   Generation Hint
                 </label>
                 <input
@@ -498,15 +498,15 @@ export default function PersonFormModal({
             {/* Member email access grant */}
             <div className="mindmap-card p-3.5 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <label className="block text-[10.5px] font-semibold uppercase tracking-wider text-[#f5c147]">
+                <label className="block text-[10.5px] font-semibold uppercase tracking-wider text-[var(--accent-amber)]">
                   Member Email (Allow Login Access)
                 </label>
                 {mode === 'edit' && targetPerson?.hasLinkedEmail && (
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[9.5px] font-semibold uppercase tracking-wider ${
+                    className={`px-2 py-0.5 rounded-xs text-[9.5px] font-semibold uppercase tracking-wider ${
                       targetPerson.inviteStatus === 'joined'
-                        ? 'bg-[#6ee7b7]/12 text-[#6ee7b7]'
-                        : 'bg-[#f5c147]/12 text-[#f5c147]'
+                        ? 'bg-[var(--accent-verified-bg)] text-[var(--accent-verified)]'
+                        : 'bg-[var(--accent-pending-bg)] text-[var(--accent-pending)]'
                     }`}
                   >
                     {targetPerson.inviteStatus}
@@ -541,14 +541,14 @@ export default function PersonFormModal({
                     type="checkbox"
                     checked={form.sendInvite}
                     onChange={(e) => setForm({ ...form, sendInvite: e.target.checked })}
-                    className="mt-0.5 accent-[#f5c147]"
+                    className="mt-0.5 accent-[var(--accent-amber)]"
                   />
-                  <span className="text-xs text-[#a0a0a0]">
+                  <span className="text-xs text-[var(--text-secondary)]">
                     Send an invitation email so they can log in with this address and view the tree from their perspective.
                   </span>
                 </label>
               ) : (
-                <p className="text-[11px] text-[#787878]">
+                <p className="text-[11px] text-[var(--text-muted)]">
                   Add this relative&apos;s email so they can sign in and view the shared family tree.
                 </p>
               )}
@@ -557,10 +557,10 @@ export default function PersonFormModal({
             {/* Spouse Link Selector */}
             {otherPeople.length > 0 && (
               <div className="pt-1">
-                <div className="text-[10.5px] font-semibold uppercase tracking-wider text-[#8f8f8f] mb-1.5">
+                <div className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
                   Spouse(s)
                 </div>
-                <div className="max-h-28 overflow-y-auto bg-[#181818] rounded-xl border border-white/[0.09] p-2 flex flex-wrap gap-1.5">
+                <div className="max-h-28 overflow-y-auto bg-[var(--bg-surface)] rounded-sm border border-[var(--border-primary)] p-2 flex flex-wrap gap-1.5">
                   {otherPeople.map((p) => {
                     const active = form.spouseIds.includes(String(p._id));
                     return (
@@ -568,10 +568,10 @@ export default function PersonFormModal({
                         key={p._id}
                         type="button"
                         onClick={() => toggleSpouse(String(p._id))}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-medium transition cursor-pointer ${
+                        className={`px-2.5 py-1 rounded-sm text-xs font-medium transition cursor-pointer ${
                           active
-                            ? 'bg-[#f5c147]/20 text-[#f5c147] border border-[#f5c147]/40'
-                            : 'bg-[#141414] text-[#b8b8b8] border border-white/[0.08] hover:border-white/20 hover:text-white'
+                            ? 'bg-[var(--accent-pending-bg)] text-[var(--accent-amber)] border border-[var(--accent-pending-border)]'
+                            : 'bg-[var(--input-bg)] text-[var(--text-body)] border border-[var(--border-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                         }`}
                       >
                         {p.fullName}
@@ -583,7 +583,7 @@ export default function PersonFormModal({
             )}
 
             <div>
-              <label className="block text-[10.5px] font-semibold uppercase tracking-wider text-[#8f8f8f] mb-1.5">
+              <label className="block text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
                 Notes &amp; Oral History
               </label>
               <textarea
@@ -596,7 +596,7 @@ export default function PersonFormModal({
             </div>
 
             <div>
-              <label className="block text-[10.5px] font-semibold uppercase tracking-wider text-[#8f8f8f] mb-1.5">
+              <label className="block text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
                 Sources (one per line)
               </label>
               <textarea
@@ -609,27 +609,27 @@ export default function PersonFormModal({
             </div>
 
             {error && (
-              <div className="text-xs text-red-200 bg-red-500/10 border border-red-500/25 rounded-xl px-3.5 py-2.5">
+              <div className="text-xs text-[var(--accent-danger)] bg-[var(--accent-danger-bg)] border border-[var(--accent-danger-border)] rounded-sm px-3.5 py-2.5">
                 {error}
               </div>
             )}
           </div>
         )}
 
-        <div className="px-6 py-4 bg-[#181818] border-t border-white/[0.08] flex justify-end gap-2.5">
+        <div className="px-6 py-4 bg-[var(--bg-surface)] border-t border-[var(--border-secondary)] flex justify-end gap-2.5">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl border border-white/[0.1] text-xs font-medium text-[#b8b8b8] hover:bg-white/[0.06] hover:text-white transition cursor-pointer"
+            className="px-4 py-2 rounded-sm border border-[var(--border-primary)] text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={busy}
-            className="mindmap-btn-primary inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs font-medium cursor-pointer"
+            className="mindmap-btn-primary inline-flex items-center gap-1.5 px-5 py-2 rounded-sm text-xs font-medium cursor-pointer"
           >
-            <Save className="w-3.5 h-3.5 text-[#f5c147]" />
+            <Save className="w-3.5 h-3.5 text-[var(--accent-amber)]" />
             {busy
               ? 'Saving…'
               : isParentMode
@@ -657,15 +657,15 @@ function ParentField({
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2">
-        <label className="block text-[10.5px] font-semibold uppercase tracking-wider text-[#8f8f8f]">
+        <label className="block text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
           {label}
         </label>
         {selectedId ? (
-          <span className="text-[9.5px] font-medium text-[#6ee7b7] bg-[#6ee7b7]/12 px-1.5 py-0.5 rounded-full">
+          <span className="text-[9.5px] font-medium text-[var(--accent-verified)] bg-[var(--accent-verified-bg)] px-1.5 py-0.5 rounded-xs">
             Linked
           </span>
         ) : value.trim() ? (
-          <span className="text-[9.5px] font-medium text-[#f5c147] bg-[#f5c147]/12 px-1.5 py-0.5 rounded-full">
+          <span className="text-[9.5px] font-medium text-[var(--accent-pending)] bg-[var(--accent-pending-bg)] px-1.5 py-0.5 rounded-xs">
             New node
           </span>
         ) : null}
@@ -691,7 +691,7 @@ function ParentField({
             value={selectedId}
             onChange={(e) => onSelectChange(e.target.value)}
             aria-label={`Select existing ${label}`}
-            className="mindmap-input w-full px-3 py-1.5 text-xs text-[#a0a0a0]"
+            className="mindmap-input w-full px-3 py-1.5 text-xs text-[var(--text-secondary)]"
           >
             <option value="">Or pick an existing record…</option>
             {options.map((p) => (
@@ -709,7 +709,7 @@ function ParentField({
 function Field({ label, value, onChange, placeholder }) {
   return (
     <div>
-      <label className="block text-[10.5px] font-semibold uppercase tracking-wider text-[#8f8f8f] mb-1.5">
+      <label className="block text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
         {label}
       </label>
       <input

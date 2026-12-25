@@ -53,46 +53,48 @@ export default function PersonDrawer({
   return (
     <div className="fixed inset-0 z-40 flex justify-end">
       <div
-        className="absolute inset-0 bg-black/60 backdrop-blur-[2px]"
+        className="absolute inset-0 bg-[var(--bg-backdrop)] backdrop-blur-[2px]"
         onClick={onClose}
       />
-      <aside className="relative z-10 w-full max-w-md bg-[#141414] h-full shadow-2xl border-l border-white/[0.08] flex flex-col overflow-hidden animate-drawer-in">
+      <aside className="relative z-10 w-full max-w-md bg-[var(--bg-secondary)] h-full shadow-[var(--shadow-floating)] border-l border-[var(--border-secondary)] flex flex-col overflow-hidden animate-drawer-in">
         {/* Header */}
-        <div className="bg-[#181818] text-[#f3f3f3] px-6 py-5 border-b border-white/[0.07] flex items-start justify-between gap-3">
+        <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] px-6 py-5 border-b border-[var(--border-secondary)] flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2 mb-2">
               <span
-                className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider text-[#121212]"
-                style={{ background: 'linear-gradient(135deg, #f5c147 0%, #f08454 55%, #d9468f 100%)' }}
+                className="inline-flex items-center px-2.5 py-0.5 rounded-xs text-[10px] font-semibold uppercase tracking-wider text-[var(--text-on-gradient)]"
+                style={{ background: 'var(--accent-gradient)' }}
               >
                 {isSelf ? 'You · Anchor Profile' : relationship}
               </span>
               <span
-                className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium border ${
+                className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-xs text-[10px] font-medium border ${
                   person.status === 'verified'
-                    ? 'bg-[#6ee7b7]/10 border-[#6ee7b7]/25 text-[#6ee7b7]'
-                    : 'bg-[#f5c147]/10 border-dashed border-[#f5c147]/35 text-[#f5c147]'
+                    ? 'bg-[var(--accent-verified-bg)] border-[var(--accent-verified-border)] text-[var(--accent-verified)]'
+                    : 'bg-[var(--accent-pending-bg)] border-dashed border-[var(--accent-pending-border)] text-[var(--accent-pending)]'
                 }`}
               >
                 <span
                   className={`w-1.5 h-1.5 rounded-full ${
-                    person.status === 'verified' ? 'bg-[#6ee7b7]' : 'bg-[#f5c147]'
+                    person.status === 'verified'
+                      ? 'bg-[var(--accent-verified)]'
+                      : 'bg-[var(--accent-pending)]'
                   }`}
                 />
                 {person.status === 'verified' ? 'Verified' : 'Pending'}
               </span>
             </div>
-            <h2 className="text-2xl font-semibold tracking-tight leading-tight break-words text-[#f5f5f5]">
+            <h2 className="text-2xl font-semibold tracking-tight leading-tight break-words text-[var(--text-primary)]">
               {person.fullName}
             </h2>
             {person.maidenName && (
-              <p className="text-xs text-[#9e9e9e] mt-0.5">née {person.maidenName}</p>
+              <p className="text-xs text-[var(--text-secondary)] mt-0.5">née {person.maidenName}</p>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-[#b8b8b8] hover:text-white flex items-center justify-center shrink-0 transition cursor-pointer"
+            className="w-8 h-8 rounded-sm bg-[var(--bg-subtle)] hover:bg-[var(--bg-hover-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center shrink-0 transition cursor-pointer"
             aria-label="Close details"
           >
             <X className="w-4 h-4" />
@@ -101,14 +103,13 @@ export default function PersonDrawer({
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
-          {/* Interactive Root Focus Button */}
           {onSetAsRoot && (
             <button
               type="button"
               onClick={() => onSetAsRoot(person)}
-              className="w-full mindmap-root-pill px-4 py-2.5 flex items-center justify-center gap-2 text-xs font-medium text-[#f5f5f5] hover:bg-[#1a1a1a] transition cursor-pointer"
+              className="w-full mindmap-root-pill px-4 py-2.5 flex items-center justify-center gap-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--pill-hover-bg)] transition cursor-pointer"
             >
-              <GitFork className="w-3.5 h-3.5 text-[#f5c147]" />
+              <GitFork className="w-3.5 h-3.5 text-[var(--accent-amber)]" />
               {isCurrentRoot ? 'Currently Root Node · View on Map' : `Set ${person.fullName.split(' ')[0]} as Tree Root`}
             </button>
           )}
@@ -118,53 +119,53 @@ export default function PersonDrawer({
             <button
               type="button"
               onClick={() => onAddRelative('parent', person)}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#181818] hover:bg-white/[0.08] text-[#e0e0e0] border border-white/[0.09] text-xs font-medium transition cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-sm bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-[var(--text-body)] border border-[var(--border-primary)] text-xs font-medium transition cursor-pointer"
             >
-              <UserPlus className="w-3.5 h-3.5 text-[#f5c147]" /> Add Parents
+              <UserPlus className="w-3.5 h-3.5 text-[var(--accent-amber)]" /> Add Parents
             </button>
             <button
               type="button"
               onClick={() => onAddRelative('spouse', person)}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#181818] hover:bg-white/[0.08] text-[#e0e0e0] border border-white/[0.09] text-xs font-medium transition cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-sm bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-[var(--text-body)] border border-[var(--border-primary)] text-xs font-medium transition cursor-pointer"
             >
-              <Heart className="w-3.5 h-3.5 text-[#d9468f]" /> Add Spouse
+              <Heart className="w-3.5 h-3.5 text-[var(--accent-magenta)]" /> Add Spouse
             </button>
             <button
               type="button"
               onClick={() => onAddRelative('child', person)}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#181818] hover:bg-white/[0.08] text-[#e0e0e0] border border-white/[0.09] text-xs font-medium transition cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-sm bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-[var(--text-body)] border border-[var(--border-primary)] text-xs font-medium transition cursor-pointer"
             >
-              <Baby className="w-3.5 h-3.5 text-[#f08454]" /> Add Child
+              <Baby className="w-3.5 h-3.5 text-[var(--accent-coral)]" /> Add Child
             </button>
             <button
               type="button"
               onClick={() => onInviteEmail(person)}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#181818] hover:bg-white/[0.08] text-[#e0e0e0] border border-white/[0.09] text-xs font-medium transition cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-sm bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-[var(--text-body)] border border-[var(--border-primary)] text-xs font-medium transition cursor-pointer"
             >
-              <Mail className="w-3.5 h-3.5 text-[#6ee7b7]" /> {person.hasLinkedEmail ? 'Manage Email' : 'Link / Invite'}
+              <Mail className="w-3.5 h-3.5 text-[var(--accent-verified)]" /> {person.hasLinkedEmail ? 'Manage Email' : 'Link / Invite'}
             </button>
           </div>
 
           {/* Account / Invite Status */}
           <div className="mindmap-card p-4">
-            <div className="text-[10.5px] font-semibold uppercase tracking-wider text-[#7f7f7f] mb-1.5">
+            <div className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
               Archive Account &amp; Invite Status
             </div>
             {person.hasLinkedEmail ? (
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs text-[#e5e5e5] truncate">{person.linkedEmail}</span>
+                <span className="text-xs text-[var(--text-primary)] truncate">{person.linkedEmail}</span>
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[9.5px] font-semibold uppercase tracking-wider shrink-0 ${
+                  className={`px-2 py-0.5 rounded-xs text-[9.5px] font-semibold uppercase tracking-wider shrink-0 ${
                     person.inviteStatus === 'joined'
-                      ? 'bg-[#6ee7b7]/12 text-[#6ee7b7]'
-                      : 'bg-[#f5c147]/12 text-[#f5c147]'
+                      ? 'bg-[var(--accent-verified-bg)] text-[var(--accent-verified)]'
+                      : 'bg-[var(--accent-pending-bg)] text-[var(--accent-pending)]'
                   }`}
                 >
                   {person.inviteStatus}
                 </span>
               </div>
             ) : (
-              <p className="text-xs text-[#8f8f8f] leading-relaxed">
+              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                 No email linked yet. Invite this relative so they can sign in and view the tree from their own perspective.
               </p>
             )}
@@ -172,7 +173,7 @@ export default function PersonDrawer({
 
           {/* Vital & Heritage Info */}
           <div className="mindmap-card p-4 space-y-3">
-            <div className="text-[10.5px] font-semibold uppercase tracking-wider text-[#7f7f7f]">
+            <div className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               Vital &amp; Heritage Details
             </div>
             <InfoRow
@@ -191,7 +192,7 @@ export default function PersonDrawer({
 
           {/* Connected Family */}
           <div className="mindmap-card p-4 space-y-3">
-            <div className="text-[10.5px] font-semibold uppercase tracking-wider text-[#7f7f7f]">
+            <div className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               Immediate Connections
             </div>
             <ConnectionList label="Father" list={fatherList} onSelect={onSelectPerson} />
@@ -206,10 +207,10 @@ export default function PersonDrawer({
           {/* Notes */}
           {person.notes && (
             <div className="mindmap-card p-4">
-              <div className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-[#7f7f7f] mb-1.5">
-                <BookOpen className="w-3.5 h-3.5 text-[#f5c147]" /> Notes &amp; Oral History
+              <div className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
+                <BookOpen className="w-3.5 h-3.5 text-[var(--accent-amber)]" /> Notes &amp; Oral History
               </div>
-              <p className="text-xs text-[#cfcfcf] whitespace-pre-wrap leading-relaxed">
+              <p className="text-xs text-[var(--text-body)] whitespace-pre-wrap leading-relaxed">
                 {person.notes}
               </p>
             </div>
@@ -218,10 +219,10 @@ export default function PersonDrawer({
           {/* Sources */}
           {person.sources?.length > 0 && (
             <div className="mindmap-card p-4">
-              <div className="text-[10.5px] font-semibold uppercase tracking-wider text-[#7f7f7f] mb-2">
+              <div className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-2">
                 Source Citations
               </div>
-              <ul className="space-y-1.5 list-disc list-inside text-xs text-[#b8b8b8]">
+              <ul className="space-y-1.5 list-disc list-inside text-xs text-[var(--text-secondary)]">
                 {person.sources.map((src, i) => (
                   <li key={i}>{src}</li>
                 ))}
@@ -231,19 +232,19 @@ export default function PersonDrawer({
         </div>
 
         {/* Footer actions */}
-        <div className="px-5 py-4 bg-[#181818] border-t border-white/[0.07] flex items-center justify-between gap-2.5">
+        <div className="px-5 py-4 bg-[var(--bg-surface)] border-t border-[var(--border-secondary)] flex items-center justify-between gap-2.5">
           <button
             type="button"
             onClick={() => onEdit(person)}
-            className="flex-1 mindmap-btn-primary inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-medium cursor-pointer"
+            className="flex-1 mindmap-btn-primary inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-sm text-xs font-medium cursor-pointer"
           >
-            <Edit3 className="w-3.5 h-3.5 text-[#f5c147]" /> Edit Details
+            <Edit3 className="w-3.5 h-3.5 text-[var(--accent-amber)]" /> Edit Details
           </button>
           {canDelete && (
             <button
               type="button"
               onClick={() => onDelete(person)}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-300 border border-red-500/25 text-xs font-medium transition cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-sm bg-[var(--accent-danger-bg)] hover:bg-[var(--accent-danger-bg-hover)] text-[var(--accent-danger)] border border-[var(--accent-danger-border)] text-xs font-medium transition cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" /> Delete
             </button>
@@ -258,10 +259,10 @@ function InfoRow({ icon: Icon, label, value }) {
   if (!value) return null;
   return (
     <div className="flex items-start gap-2.5 text-xs">
-      <Icon className="w-3.5 h-3.5 text-[#f08454] mt-0.5 shrink-0" />
+      <Icon className="w-3.5 h-3.5 text-[var(--accent-coral)] mt-0.5 shrink-0" />
       <div className="min-w-0">
-        <div className="text-[10.5px] text-[#7f7f7f]">{label}</div>
-        <div className="text-[#e8e8e8] break-words mt-0.5">{value}</div>
+        <div className="text-[10.5px] text-[var(--text-muted)]">{label}</div>
+        <div className="text-[var(--text-primary)] break-words mt-0.5">{value}</div>
       </div>
     </div>
   );
@@ -270,9 +271,9 @@ function InfoRow({ icon: Icon, label, value }) {
 function ConnectionList({ label, list, onSelect }) {
   return (
     <div>
-      <div className="text-[10.5px] text-[#7f7f7f] mb-1.5">{label}</div>
+      <div className="text-[10.5px] text-[var(--text-muted)] mb-1.5">{label}</div>
       {list.length === 0 ? (
-        <div className="text-xs text-[#5f5f5f] italic">None recorded</div>
+        <div className="text-xs text-[var(--text-subtle)] italic">None recorded</div>
       ) : (
         <div className="flex flex-wrap gap-1.5">
           {list.map((p) => (
@@ -280,7 +281,7 @@ function ConnectionList({ label, list, onSelect }) {
               key={p._id}
               type="button"
               onClick={() => onSelect(p)}
-              className="px-2.5 py-1 rounded-lg bg-[#141414] hover:bg-white/[0.08] border border-white/[0.09] hover:border-white/20 text-xs font-medium text-[#d8d8d8] hover:text-white transition cursor-pointer"
+              className="px-2.5 py-1 rounded-sm bg-[var(--input-bg)] hover:bg-[var(--bg-hover)] border border-[var(--border-primary)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--text-body)] hover:text-[var(--text-primary)] transition cursor-pointer"
             >
               {p.fullName}
             </button>

@@ -85,29 +85,29 @@ export default function GenerationLedger({
     <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-7 space-y-5 animate-fade-slide">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-semibold text-[#f3f3f3] tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-semibold text-[var(--text-primary)] tracking-tight">
             Generation Ledger
           </h1>
-          <p className="text-xs text-[#8f8f8f] mt-1">
+          <p className="text-xs text-[var(--text-secondary)] mt-1">
             Relationships are calculated dynamically from your logged-in profile.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative bg-[#181818] rounded-xl border border-white/[0.09] focus-within:border-[#f5c147]/40 transition">
-            <Search className="w-3.5 h-3.5 text-[#7c7c7c] absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="relative bg-[var(--bg-surface)] rounded-sm border border-[var(--border-primary)] focus-within:border-[var(--input-focus-border)] transition">
+            <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Filter ledger…"
-              className="pl-8 pr-7 py-2 text-xs bg-transparent text-[#e5e5e5] placeholder-[#6b6b6b] focus:outline-none w-48 sm:w-56"
+              className="pl-8 pr-7 py-2 text-xs bg-transparent text-[var(--text-primary)] placeholder-[var(--input-placeholder)] focus:outline-none w-48 sm:w-56"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-[#7c7c7c] hover:text-white cursor-pointer"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -127,9 +127,9 @@ export default function GenerationLedger({
           <button
             type="button"
             onClick={onAddFirst}
-            className="mindmap-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium cursor-pointer"
+            className="mindmap-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 rounded-sm text-xs font-medium cursor-pointer"
           >
-            <UserPlus className="w-3.5 h-3.5 text-[#f5c147]" /> Add
+            <UserPlus className="w-3.5 h-3.5 text-[var(--accent-amber)]" /> Add
           </button>
         </div>
       </div>
@@ -138,7 +138,7 @@ export default function GenerationLedger({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[820px]">
             <thead>
-              <tr className="bg-[#141414] border-b border-white/[0.07] text-[10.5px] uppercase tracking-wider text-[#7f7f7f]">
+              <tr className="bg-[var(--bg-inset)] border-b border-[var(--border-secondary)] text-[10.5px] uppercase tracking-wider text-[var(--text-muted)]">
                 <SortTh label="Gen" onClick={() => toggleSort('gen')} active={sortKey === 'gen'} />
                 <SortTh label="Name" onClick={() => toggleSort('name')} active={sortKey === 'name'} />
                 <SortTh
@@ -164,10 +164,10 @@ export default function GenerationLedger({
                 <th className="px-4 py-3 font-medium text-right">Map</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/[0.05] text-sm">
+            <tbody className="divide-y divide-[var(--border-secondary)] text-sm">
               {rows.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-6 py-10 text-center text-xs text-[#7f7f7f]">
+                  <td colSpan={7} className="px-6 py-10 text-center text-xs text-[var(--text-muted)]">
                     No family members match your current filter.
                   </td>
                 </tr>
@@ -180,41 +180,41 @@ export default function GenerationLedger({
                     <tr
                       key={person._id}
                       onClick={() => onSelectPerson(person)}
-                      className={`hover:bg-white/[0.03] transition cursor-pointer ${
-                        isSelf ? 'bg-white/[0.025]' : ''
+                      className={`hover:bg-[var(--bg-hover)] transition cursor-pointer ${
+                        isSelf ? 'bg-[var(--bg-subtle)]' : ''
                       }`}
                     >
                       <td className="px-4 py-3 whitespace-nowrap">
-                        <span className="inline-block px-2 py-0.5 rounded-md bg-white/[0.06] border border-white/[0.08] text-[#cfcfcf] font-mono text-[11px]">
+                        <span className="inline-block px-2 py-0.5 rounded-xs bg-[var(--bg-subtle)] border border-[var(--border-primary)] text-[var(--text-body)] font-mono text-[11px]">
                           {gen > 0 ? `+${gen}` : gen}
                         </span>
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
-                          <span className="text-[13.5px] font-medium text-[#efefef]">
+                          <span className="text-[13.5px] font-medium text-[var(--text-primary)]">
                             {person.fullName}
                           </span>
                           {isSelf && (
-                            <span className="mindmap-self-pill px-2 py-0.5 text-[9.5px] font-semibold uppercase tracking-wider text-[#f3f3f3]">
+                            <span className="mindmap-self-pill px-2 py-0.5 text-[9.5px] font-semibold uppercase tracking-wider text-[var(--text-primary)]">
                               You
                             </span>
                           )}
                           {isActiveRoot && (
-                            <span className="px-1.5 py-0.5 rounded-full bg-[#f5c147]/15 text-[#f5c147] border border-[#f5c147]/30 text-[9.5px] font-semibold uppercase tracking-wider">
+                            <span className="px-1.5 py-0.5 rounded-xs bg-[var(--accent-pending-bg)] text-[var(--accent-amber)] border border-[var(--accent-pending-border)] text-[9.5px] font-semibold uppercase tracking-wider">
                               Root
                             </span>
                           )}
                         </div>
                         {(person.birthDate || person.deathDate) && (
-                          <div className="text-[11px] text-[#787878] tabular-nums mt-0.5">
+                          <div className="text-[11px] text-[var(--text-muted)] tabular-nums mt-0.5">
                             {[person.birthDate, person.deathDate].filter(Boolean).join(' – ')}
                           </div>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-xs font-medium text-[#f0a36b]">
+                      <td className="px-4 py-3 text-xs font-medium text-[var(--accent-relation)]">
                         {relationship}
                       </td>
-                      <td className="px-4 py-3 text-xs text-[#a8a8a8]">
+                      <td className="px-4 py-3 text-xs text-[var(--text-secondary)]">
                         {person.ancestralVillage || person.birthPlace || '—'}
                       </td>
                       <td className="px-4 py-3">
@@ -223,18 +223,18 @@ export default function GenerationLedger({
                             <Mail
                               className={`w-3.5 h-3.5 ${
                                 person.inviteStatus === 'joined'
-                                  ? 'text-[#6ee7b7]'
-                                  : 'text-[#f5c147]'
+                                  ? 'text-[var(--accent-verified)]'
+                                  : 'text-[var(--accent-pending)]'
                               }`}
                             />
-                            <span className="text-[#c8c8c8] max-w-[160px] truncate">
+                            <span className="text-[var(--text-body)] max-w-[160px] truncate">
                               {person.linkedEmail}
                             </span>
                             <span
-                              className={`px-1.5 py-0.5 rounded-full text-[9.5px] font-semibold uppercase ${
+                              className={`px-1.5 py-0.5 rounded-xs text-[9.5px] font-semibold uppercase ${
                                 person.inviteStatus === 'joined'
-                                  ? 'bg-[#6ee7b7]/12 text-[#6ee7b7]'
-                                  : 'bg-[#f5c147]/12 text-[#f5c147]'
+                                  ? 'bg-[var(--accent-verified-bg)] text-[var(--accent-verified)]'
+                                  : 'bg-[var(--accent-pending-bg)] text-[var(--accent-pending)]'
                               }`}
                             >
                               {person.inviteStatus}
@@ -247,7 +247,7 @@ export default function GenerationLedger({
                               e.stopPropagation();
                               onInviteEmail?.(person);
                             }}
-                            className="inline-flex items-center gap-1 text-xs font-medium text-[#a0a0a0] hover:text-[#f5c147] px-2 py-1 rounded-lg hover:bg-white/[0.06] transition cursor-pointer"
+                            className="inline-flex items-center gap-1 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--accent-amber)] px-2 py-1 rounded-sm hover:bg-[var(--bg-hover)] transition cursor-pointer"
                           >
                             <Mail className="w-3 h-3" /> Invite
                           </button>
@@ -255,13 +255,13 @@ export default function GenerationLedger({
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         {person.status === 'verified' ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#6ee7b7]/10 border border-[#6ee7b7]/20 text-[#6ee7b7] text-[10.5px] font-medium">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#6ee7b7]" />
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-xs bg-[var(--accent-verified-bg)] border border-[var(--accent-verified-border)] text-[var(--accent-verified)] text-[10.5px] font-medium">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-verified)]" />
                             Verified
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#f5c147]/10 border border-dashed border-[#f5c147]/35 text-[#f5c147] text-[10.5px] font-medium">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#f5c147]" />
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-xs bg-[var(--accent-pending-bg)] border border-dashed border-[var(--accent-pending-border)] text-[var(--accent-pending)] text-[10.5px] font-medium">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-pending)]" />
                             Pending
                           </span>
                         )}
@@ -275,9 +275,9 @@ export default function GenerationLedger({
                               onFocusRoot(person);
                             }}
                             title={`Open Family Map rooted at ${person.fullName}`}
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-[#a0a0a0] hover:text-white hover:bg-white/[0.08] border border-transparent hover:border-white/[0.1] transition cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-sm text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] border border-transparent hover:border-[var(--border-primary)] transition cursor-pointer"
                           >
-                            <GitFork className="w-3 h-3 text-[#f5c147]" />
+                            <GitFork className="w-3 h-3 text-[var(--accent-amber)]" />
                             <span className="hidden lg:inline">Root</span>
                           </button>
                         )}
@@ -300,8 +300,8 @@ function SortTh({ label, onClick, active }) {
       <button
         type="button"
         onClick={onClick}
-        className={`inline-flex items-center gap-1 hover:text-[#e8e8e8] transition cursor-pointer ${
-          active ? 'text-[#f5c147]' : ''
+        className={`inline-flex items-center gap-1 hover:text-[var(--text-primary)] transition cursor-pointer ${
+          active ? 'text-[var(--accent-amber)]' : ''
         }`}
       >
         {label}

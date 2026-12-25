@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Mail, ArrowRight, RotateCcw, ShieldCheck, TreePine, ArrowLeft } from 'lucide-react';
 import { api } from '../lib/api.js';
+import ThemeToggle from './ThemeToggle.jsx';
 
 const OTP_LENGTH = 6;
 
@@ -148,16 +149,19 @@ export default function OtpLoginView({ onVerified }) {
   }
 
   return (
-    <div className="min-h-screen mindmap-canvas-bg flex flex-col justify-center items-center px-4 py-12">
+    <div className="min-h-screen mindmap-canvas-bg relative flex flex-col justify-center items-center px-4 py-12">
+      <div className="absolute top-4 right-4">
+        <ThemeToggle />
+      </div>
       <div className="w-full max-w-md animate-fade-slide">
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl mindmap-root-pill text-[#f5c147] mb-4 shadow-[0_0_28px_rgba(240,132,84,0.12)]">
+          <div className="inline-flex items-center justify-center w-14 h-14 rounded-sm mindmap-root-pill text-[var(--accent-amber)] mb-4 shadow-[var(--shadow-root-glow)]">
             <TreePine className="w-6 h-6" />
           </div>
-          <h1 className="text-3xl font-semibold text-[#f3f3f3] tracking-tight">
+          <h1 className="text-3xl font-semibold text-[var(--text-primary)] tracking-tight">
             Family Tree &amp; Ancestry
           </h1>
-          <p className="text-xs text-[#8f8f8f] mt-2 max-w-xs mx-auto leading-relaxed">
+          <p className="text-xs text-[var(--text-secondary)] mt-2 max-w-xs mx-auto leading-relaxed">
             A living, private archive of your lineage. Passwordless sign-in via your email.
           </p>
         </div>
@@ -166,20 +170,20 @@ export default function OtpLoginView({ onVerified }) {
           {step === 'email' ? (
             <form onSubmit={handleRequestOtp} className="space-y-5">
               <div>
-                <h2 className="text-lg font-semibold text-[#f3f3f3] tracking-tight">
+                <h2 className="text-lg font-semibold text-[var(--text-primary)] tracking-tight">
                   Sign in with Email
                 </h2>
-                <p className="text-xs text-[#8f8f8f] mt-1 leading-relaxed">
+                <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed">
                   We will send a 6-digit one-time code to verify your identity. The very first member becomes the archive admin.
                 </p>
               </div>
 
               <div>
-                <label htmlFor="otp-email" className="block text-[10.5px] font-semibold uppercase tracking-wider text-[#8f8f8f] mb-1.5">
+                <label htmlFor="otp-email" className="block text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
                   Email Address
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-[#f08454] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Mail className="w-4 h-4 text-[var(--accent-coral)] absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     id="otp-email"
                     type="email"
@@ -194,7 +198,7 @@ export default function OtpLoginView({ onVerified }) {
               </div>
 
               {error && (
-                <div className="text-xs text-red-200 bg-red-500/10 border border-red-500/25 rounded-xl px-3.5 py-2.5">
+                <div className="text-xs text-[var(--accent-danger)] bg-[var(--accent-danger-bg)] border border-[var(--accent-danger-border)] rounded-sm px-3.5 py-2.5">
                   {error}
                 </div>
               )}
@@ -202,21 +206,21 @@ export default function OtpLoginView({ onVerified }) {
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full mindmap-root-pill inline-flex items-center justify-center gap-2 text-[#f5f5f5] font-medium text-sm py-2.5 px-4 hover:bg-[#1a1a1a] disabled:opacity-50 transition cursor-pointer"
+                className="w-full mindmap-root-pill inline-flex items-center justify-center gap-2 text-[var(--text-primary)] font-medium text-sm py-2.5 px-4 hover:bg-[var(--pill-hover-bg)] disabled:opacity-50 transition cursor-pointer"
               >
                 {busy ? 'Sending code…' : 'Send 6-Digit Code'}
-                {!busy && <ArrowRight className="w-4 h-4 text-[#f5c147]" />}
+                {!busy && <ArrowRight className="w-4 h-4 text-[var(--accent-amber)]" />}
               </button>
             </form>
           ) : (
             <div className="space-y-5">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h2 className="text-lg font-semibold text-[#f3f3f3] tracking-tight">
+                  <h2 className="text-lg font-semibold text-[var(--text-primary)] tracking-tight">
                     Enter Verification Code
                   </h2>
-                  <p className="text-xs text-[#8f8f8f] mt-1">
-                    Sent to <span className="font-medium text-[#f5c147]">{email}</span>
+                  <p className="text-xs text-[var(--text-secondary)] mt-1">
+                    Sent to <span className="font-medium text-[var(--accent-amber)]">{email}</span>
                   </p>
                 </div>
                 <button
@@ -226,7 +230,7 @@ export default function OtpLoginView({ onVerified }) {
                     setError('');
                     setInfo('');
                   }}
-                  className="inline-flex items-center gap-1 text-xs text-[#a0a0a0] hover:text-white font-medium cursor-pointer transition"
+                  className="inline-flex items-center gap-1 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-medium cursor-pointer transition"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   Change
@@ -234,7 +238,7 @@ export default function OtpLoginView({ onVerified }) {
               </div>
 
               {info && (
-                <div className="text-xs text-[#6ee7b7] bg-[#6ee7b7]/10 border border-[#6ee7b7]/25 rounded-xl px-3.5 py-2.5">
+                <div className="text-xs text-[var(--accent-verified)] bg-[var(--accent-verified-bg)] border border-[var(--accent-verified-border)] rounded-sm px-3.5 py-2.5">
                   {info}
                 </div>
               )}
@@ -254,12 +258,12 @@ export default function OtpLoginView({ onVerified }) {
                     aria-label={`Digit ${idx + 1}`}
                     onChange={(e) => handleDigitChange(idx, e.target.value)}
                     onKeyDown={(e) => handleKeyDown(idx, e)}
-                    className="mindmap-input w-11 sm:w-12 h-13 text-center text-xl font-semibold text-[#f5f5f5]"
+                    className="mindmap-input w-11 sm:w-12 h-13 text-center text-xl font-semibold text-[var(--text-primary)]"
                   />
                 ))}
               </div>
 
-              <div className="flex items-center justify-between text-xs text-[#8f8f8f]">
+              <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
                 <span>
                   {expiry > 0 ? `Expires in ${formatTimer(expiry)}` : 'Code expired'}
                 </span>
@@ -267,7 +271,7 @@ export default function OtpLoginView({ onVerified }) {
                   type="button"
                   disabled={cooldown > 0 || busy}
                   onClick={() => handleRequestOtp()}
-                  className="inline-flex items-center gap-1 font-medium text-[#f0a36b] hover:text-[#f5c147] disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed transition"
+                  className="inline-flex items-center gap-1 font-medium text-[var(--accent-relation)] hover:text-[var(--accent-amber)] disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed transition"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend OTP'}
@@ -275,7 +279,7 @@ export default function OtpLoginView({ onVerified }) {
               </div>
 
               {error && (
-                <div className="text-xs text-red-200 bg-red-500/10 border border-red-500/25 rounded-xl px-3.5 py-2.5">
+                <div className="text-xs text-[var(--accent-danger)] bg-[var(--accent-danger-bg)] border border-[var(--accent-danger-border)] rounded-sm px-3.5 py-2.5">
                   {error}
                 </div>
               )}
@@ -284,16 +288,16 @@ export default function OtpLoginView({ onVerified }) {
                 type="button"
                 disabled={busy || digits.join('').length < OTP_LENGTH}
                 onClick={() => submitCode()}
-                className="w-full mindmap-root-pill inline-flex items-center justify-center gap-2 text-[#f5f5f5] font-medium text-sm py-2.5 px-4 hover:bg-[#1a1a1a] disabled:opacity-50 transition cursor-pointer"
+                className="w-full mindmap-root-pill inline-flex items-center justify-center gap-2 text-[var(--text-primary)] font-medium text-sm py-2.5 px-4 hover:bg-[var(--pill-hover-bg)] disabled:opacity-50 transition cursor-pointer"
               >
-                <ShieldCheck className="w-4 h-4 text-[#f5c147]" />
+                <ShieldCheck className="w-4 h-4 text-[var(--accent-amber)]" />
                 {busy ? 'Verifying…' : 'Verify & Enter Archive'}
               </button>
             </div>
           )}
         </div>
 
-        <p className="text-center text-[11px] text-[#666666] mt-6">
+        <p className="text-center text-[11px] text-[var(--text-muted)] mt-6">
           No passwords stored. OTP codes are hashed and auto-cleaned after 10 minutes.
         </p>
       </div>

@@ -568,21 +568,21 @@ export default function TreeCanvas({
     return (
       <div className="p-4 sm:p-8 mindmap-canvas-bg min-h-[calc(100vh-3.5rem)] md:min-h-screen flex items-center justify-center">
         <div className="mindmap-card p-10 max-w-md mx-auto text-center animate-fade-slide">
-          <div className="w-12 h-12 rounded-2xl bg-white/[0.05] text-[#f5c147] flex items-center justify-center mx-auto mb-4 border border-white/10">
+          <div className="w-12 h-12 rounded-sm bg-[var(--bg-subtle)] text-[var(--accent-amber)] flex items-center justify-center mx-auto mb-4 border border-[var(--border-primary)]">
             <Users className="w-6 h-6" />
           </div>
-          <h2 className="text-xl font-semibold text-[#f3f3f3] tracking-tight">
+          <h2 className="text-xl font-semibold text-[var(--text-primary)] tracking-tight">
             No Family Records Yet
           </h2>
-          <p className="text-xs text-[#9a9a9a] mt-2 leading-relaxed">
+          <p className="text-xs text-[var(--text-secondary)] mt-2 leading-relaxed">
             Your family map begins empty. Add your first family member, then connect parents, spouses, and children.
           </p>
           <button
             type="button"
             onClick={() => onQuickAdd({ mode: 'new' })}
-            className="mt-5 mindmap-root-pill inline-flex items-center gap-2 px-5 py-2.5 text-[#f5f5f5] text-xs font-medium hover:bg-[#1c1c1c] transition cursor-pointer"
+            className="mt-5 mindmap-root-pill inline-flex items-center gap-2 px-5 py-2.5 text-[var(--text-primary)] text-xs font-medium hover:bg-[var(--pill-hover-bg)] transition cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5 text-[#f5c147]" />
+            <Plus className="w-3.5 h-3.5 text-[var(--accent-amber)]" />
             Add First Person
           </button>
         </div>
@@ -598,26 +598,26 @@ export default function TreeCanvas({
 
   return (
     <div className="flex flex-col h-[calc(100vh-3.5rem)] md:h-screen mindmap-canvas-bg relative overflow-hidden">
-      {/* Subtle top-left title & minimalist floating toolbar */}
+      {/* Minimalist floating toolbar */}
       <div className="z-20 px-5 sm:px-7 pt-4 pb-2 flex flex-wrap items-center justify-between gap-3 pointer-events-none">
         <div className="flex flex-wrap items-center gap-2.5 pointer-events-auto">
          
 
           {/* Search */}
-          <div className="relative bg-[#181818]/90 backdrop-blur-md rounded-lg border border-white/[0.09] focus-within:border-[#f5c147]/40 transition">
-            <Search className="w-3.5 h-3.5 text-[#7c7c7c] absolute left-2.5 top-1/2 -translate-y-1/2" />
+          <div className="relative bg-[var(--bg-glass)] backdrop-blur-md rounded-sm border border-[var(--border-primary)] focus-within:border-[var(--input-focus-border)] transition">
+            <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search name, village, relation…"
-              className="pl-8 pr-7 py-1.5 text-[11.5px] bg-transparent text-[#e5e5e5] placeholder-[#6e6e6e] focus:outline-none w-48 sm:w-56"
+              className="pl-8 pr-7 py-1.5 text-[11.5px] bg-transparent text-[var(--text-primary)] placeholder-[var(--input-placeholder)] focus:outline-none w-48 sm:w-56"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-[#7c7c7c] hover:text-[#e5e5e5] cursor-pointer"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                 aria-label="Clear search"
               >
                 <X className="w-3 h-3" />
@@ -627,16 +627,16 @@ export default function TreeCanvas({
 
           {/* Branch Filters (in full-tree mode) */}
           {!layout.activeRootId && (
-            <div className="inline-flex items-center bg-[#181818]/90 backdrop-blur-md rounded-lg border border-white/[0.09] p-0.5">
+            <div className="inline-flex items-center bg-[var(--bg-glass)] backdrop-blur-md rounded-sm border border-[var(--border-primary)] p-0.5">
               {BRANCH_OPTIONS.map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
                   onClick={() => setBranch(opt.id)}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-xs text-[11px] font-medium transition cursor-pointer ${
                     branch === opt.id
-                      ? 'bg-white/[0.14] text-[#f5f5f5]'
-                      : 'text-[#8c8c8c] hover:text-[#d8d8d8]'
+                      ? 'bg-[var(--bg-active)] text-[var(--text-primary)]'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   {opt.label}
@@ -647,22 +647,22 @@ export default function TreeCanvas({
 
           {/* Active Root Navigation Pill */}
           {activeRootPerson && (
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#1a1a1a]/95 border border-white/[0.12] text-[11px] text-[#e5e5e5] animate-fade-slide">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-[var(--bg-glass)] backdrop-blur-md border border-[var(--border-primary)] text-[11px] text-[var(--text-body)] animate-fade-slide">
               <span
                 className="w-1.5 h-1.5 rounded-full shrink-0"
-                style={{ background: 'linear-gradient(135deg, #f5c147, #d9468f)' }}
+                style={{ background: 'var(--accent-gradient)' }}
               />
-              <span className="text-[#8f8f8f]">Root:</span>
-              <span className="font-semibold text-[#f5f5f5] max-w-[150px] truncate">
+              <span className="text-[var(--text-muted)]">Root:</span>
+              <span className="font-semibold text-[var(--text-primary)] max-w-[150px] truncate">
                 {activeRootPerson.fullName}
               </span>
-              <span className="text-[#666666]">({layout.nodes.length})</span>
-              <div className="w-px h-3.5 bg-white/10 mx-0.5" />
+              <span className="text-[var(--text-subtle)]">({layout.nodes.length})</span>
+              <div className="w-px h-3.5 bg-[var(--border-primary)] mx-0.5" />
               <button
                 type="button"
                 onClick={() => onSelectPerson(activeRootPerson)}
                 title="View profile details"
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md hover:bg-white/[0.08] text-[#b8b8b8] hover:text-[#f5c147] transition cursor-pointer"
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--accent-amber)] transition cursor-pointer"
               >
                 <Info className="w-3 h-3" />
                 <span className="hidden sm:inline">Details</span>
@@ -672,7 +672,7 @@ export default function TreeCanvas({
                   type="button"
                   onClick={() => onSetRoot?.(String(activeRootParents[0]._id))}
                   title={`Move root up to ${activeRootParents[0].fullName}`}
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md hover:bg-white/[0.08] text-[#b8b8b8] hover:text-white transition cursor-pointer"
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer"
                 >
                   <ArrowUpLeft className="w-3 h-3" />
                   <span className="hidden md:inline max-w-[110px] truncate">
@@ -684,7 +684,7 @@ export default function TreeCanvas({
                 type="button"
                 onClick={() => onSetRoot?.(null)}
                 title="Return to full family tree"
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-white/[0.06] hover:bg-white/[0.14] text-[#e5e5e5] transition cursor-pointer"
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs bg-[var(--bg-subtle)] hover:bg-[var(--bg-hover-strong)] text-[var(--text-primary)] transition cursor-pointer"
               >
                 <RotateCcw className="w-2.5 h-2.5" />
                 <span>Full Tree</span>
@@ -693,39 +693,39 @@ export default function TreeCanvas({
           )}
 
           {hasActiveFilter && (
-            <span className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-white/[0.06] text-[#f5c147] border border-white/[0.08]">
+            <span className="text-[11px] font-medium px-2.5 py-1 rounded-xs bg-[var(--accent-pending-bg)] text-[var(--accent-pending)] border border-[var(--accent-pending-border)]">
               {matchedCount} of {layout.nodes.length} shown
             </span>
           )}
         </div>
 
         {/* Zoom & Fit Controls */}
-        <div className="flex items-center gap-0.5 bg-[#181818]/90 backdrop-blur-md rounded-lg border border-white/[0.09] p-0.5 pointer-events-auto">
+        <div className="flex items-center gap-0.5 bg-[var(--bg-glass)] backdrop-blur-md rounded-sm border border-[var(--border-primary)] p-0.5 pointer-events-auto">
           <button
             type="button"
             onClick={() => adjustZoom(-0.12)}
             title="Zoom out"
-            className="w-7 h-7 flex items-center justify-center rounded-md hover:bg-white/[0.08] text-[#b8b8b8] hover:text-white cursor-pointer transition"
+            className="w-7 h-7 flex items-center justify-center rounded-xs hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer transition"
           >
             <ZoomOut className="w-3.5 h-3.5" />
           </button>
-          <span className="text-[11px] font-medium text-[#9e9e9e] w-10 text-center tabular-nums">
+          <span className="text-[11px] font-medium text-[var(--text-muted)] w-10 text-center tabular-nums">
             {Math.round(scale * 100)}%
           </span>
           <button
             type="button"
             onClick={() => adjustZoom(0.12)}
             title="Zoom in"
-            className="w-7 h-7 flex items-center justify-center rounded-md hover:bg-white/[0.08] text-[#b8b8b8] hover:text-white cursor-pointer transition"
+            className="w-7 h-7 flex items-center justify-center rounded-xs hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer transition"
           >
             <ZoomIn className="w-3.5 h-3.5" />
           </button>
-          <div className="w-px h-4 bg-white/[0.1] mx-0.5" />
+          <div className="w-px h-4 bg-[var(--border-primary)] mx-0.5" />
           <button
             type="button"
             onClick={() => fitWholeTree(true)}
             title="Fit full map"
-            className="inline-flex items-center gap-1 px-2 h-7 rounded-md hover:bg-white/[0.08] text-[#b8b8b8] hover:text-white text-[11px] font-medium cursor-pointer transition"
+            className="inline-flex items-center gap-1 px-2 h-7 rounded-xs hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-[11px] font-medium cursor-pointer transition"
           >
             <Maximize2 className="w-3 h-3" />
             <span className="hidden sm:inline">Fit</span>
@@ -734,7 +734,7 @@ export default function TreeCanvas({
             type="button"
             onClick={() => centerOnSubject(true)}
             title="Center on You"
-            className="inline-flex items-center gap-1 px-2 h-7 rounded-md hover:bg-white/[0.08] text-[#b8b8b8] hover:text-white text-[11px] font-medium cursor-pointer transition"
+            className="inline-flex items-center gap-1 px-2 h-7 rounded-xs hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-[11px] font-medium cursor-pointer transition"
           >
             <LocateFixed className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">You</span>
@@ -744,10 +744,10 @@ export default function TreeCanvas({
 
       {/* Active Area Focus Banner */}
       {focusedCluster && (
-        <div className="z-20 absolute top-16 left-1/2 -translate-x-1/2 flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#1e1e1e]/95 backdrop-blur text-[#efefef] shadow-xl border border-white/15 text-[11.5px]">
+        <div className="z-20 absolute top-16 left-1/2 -translate-x-1/2 flex items-center gap-2 px-3.5 py-1.5 rounded-xs bg-[var(--bg-elevated)] backdrop-blur text-[var(--text-primary)] shadow-[var(--shadow-floating)] border border-[var(--border-strong)] text-[11.5px]">
           <span
             className="w-2 h-2 rounded-full animate-pulse"
-            style={{ background: 'linear-gradient(135deg, #f5c147, #d9468f)' }}
+            style={{ background: 'var(--accent-gradient)' }}
           />
           <span className="max-w-[200px] sm:max-w-xs truncate">
             Focused: <strong>{focusedCluster.label}</strong> ({focusedCluster.ids.size} connected)
@@ -755,7 +755,7 @@ export default function TreeCanvas({
           <button
             type="button"
             onClick={resetFocusView}
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-[11px] font-medium cursor-pointer transition"
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xs bg-[var(--bg-hover)] hover:bg-[var(--bg-hover-strong)] text-[11px] font-medium cursor-pointer transition"
           >
             <X className="w-3 h-3" /> Reset
           </button>
@@ -844,7 +844,7 @@ export default function TreeCanvas({
                         data-anim="bezier-solid"
                         d={edge.d}
                         fill="none"
-                        stroke={isHighlighted ? '#f5f5f5' : '#dcdcdc'}
+                        stroke={isHighlighted ? 'var(--curve-stroke-active)' : 'var(--curve-stroke)'}
                         strokeWidth={isHighlighted ? 1.45 : 1.05}
                         strokeLinecap="round"
                         opacity={opacity}
@@ -875,7 +875,7 @@ export default function TreeCanvas({
                         key={edge.id}
                         d={edge.d}
                         fill="none"
-                        stroke={isHoveredEdge ? '#f5c147' : '#d98f6f'}
+                        stroke={isHoveredEdge ? 'var(--curve-spouse-active)' : 'var(--curve-spouse)'}
                         strokeWidth={isHoveredEdge ? 1.4 : 1.0}
                         strokeDasharray="3 4"
                         strokeLinecap="round"
@@ -886,9 +886,9 @@ export default function TreeCanvas({
                               ? 0.12
                               : isHoveredEdge
                                 ? 0.92
-                                : 0.45
+                                : 0.48
                         }
-                        style={{ transition: 'opacity 220ms ease' }}
+                        style={{ transition: 'opacity 220ms ease, stroke 180ms ease' }}
                       />
                     );
                   })}
@@ -921,11 +921,12 @@ export default function TreeCanvas({
                       width: unit.width,
                       height: unit.height,
                       opacity: unitOpacity,
+                      boxShadow: 'var(--shadow-root-glow)',
                       transition: 'opacity 220ms ease',
                     }}
-                    className="absolute mindmap-root-pill flex items-center justify-center shadow-[0_0_24px_rgba(240,132,84,0.08)]"
+                    className="absolute mindmap-root-pill flex items-center justify-center"
                   >
-                    <span className="text-[15px] font-semibold tracking-tight text-[#f3f3f3] whitespace-nowrap select-none">
+                    <span className="text-[15px] font-semibold tracking-tight text-[var(--text-primary)] whitespace-nowrap select-none">
                       {unit.label}
                     </span>
                   </div>
@@ -945,11 +946,12 @@ export default function TreeCanvas({
                     width: unit.width,
                     height: unit.height,
                     opacity: unitOpacity,
+                    boxShadow: isRootPill ? 'var(--shadow-root-glow)' : undefined,
                     transition: 'opacity 220ms ease',
                   }}
                   className={`absolute flex items-center ${
                     isRootPill
-                      ? 'mindmap-root-pill shadow-[0_0_28px_rgba(240,132,84,0.1)]'
+                      ? 'mindmap-root-pill'
                       : isSelfPill
                         ? 'mindmap-self-pill'
                         : ''
@@ -996,19 +998,19 @@ export default function TreeCanvas({
                               : 'text-[13px] font-medium tracking-[0.005em]'
                           } ${
                             isSelected || (isActiveRootMember && isHovered)
-                              ? 'text-[#f5c147]'
+                              ? 'text-[var(--accent-amber)]'
                               : isHovered
-                                ? 'text-white'
+                                ? 'text-[var(--text-strong)]'
                                 : isRootPill
-                                  ? 'text-[#f3f3f3] hover:text-white'
+                                  ? 'text-[var(--text-primary)] hover:text-[var(--text-strong)]'
                                   : isPending
-                                    ? 'text-[#969696] italic hover:text-[#e5e5e5]'
+                                    ? 'text-[var(--node-text-pending)] italic hover:text-[var(--text-primary)]'
                                     : isSelf
-                                      ? 'text-[#f0f0f0] hover:text-white'
-                                      : 'text-[#d4d4d4] hover:text-white'
+                                      ? 'text-[var(--text-primary)] hover:text-[var(--text-strong)]'
+                                      : 'text-[var(--node-text)] hover:text-[var(--text-strong)]'
                           }`}
                         >
-                          <span className={isSelected ? 'underline decoration-[#f5c147]/70 underline-offset-4' : ''}>
+                          <span className={isSelected ? 'underline decoration-[var(--accent-amber)]/70 underline-offset-4' : ''}>
                             {p.fullName}
                           </span>
                         </button>
@@ -1023,7 +1025,7 @@ export default function TreeCanvas({
                               height: unit.height,
                               width: sep.width,
                             }}
-                            className="flex items-center justify-center text-[11.5px] font-normal text-[#6f6f6f] pointer-events-none select-none"
+                            className="flex items-center justify-center text-[11.5px] font-normal text-[var(--node-sep)] pointer-events-none select-none"
                           >
                             {sep.text}
                           </span>
@@ -1054,28 +1056,28 @@ export default function TreeCanvas({
                     top: showBelow ? hoveredNode.y + hoveredNode.height + 10 : hoveredNode.y - 10,
                     transform: showBelow ? 'translate(-50%, 0)' : 'translate(-50%, -100%)',
                   }}
-                  className="absolute z-30 pointer-events-none px-3 py-1.5 rounded-lg bg-[#1e1e1e]/95 border border-white/12 shadow-2xl backdrop-blur-md whitespace-nowrap flex items-center gap-2"
+                  className="absolute z-30 pointer-events-none px-3 py-1.5 rounded-sm bg-[var(--bg-elevated)] border border-[var(--border-primary)] shadow-[var(--shadow-floating)] backdrop-blur-md whitespace-nowrap flex items-center gap-2"
                 >
                   <span
                     className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                      isPending ? 'bg-[#f5c147]' : 'bg-[#6ee7b7]'
+                      isPending ? 'bg-[var(--accent-pending)]' : 'bg-[var(--accent-verified)]'
                     }`}
                   />
-                  <span className="text-[11px] font-medium text-[#efefef]">{rel}</span>
+                  <span className="text-[11px] font-medium text-[var(--text-primary)]">{rel}</span>
                   {years && (
                     <>
-                      <span className="text-white/20">·</span>
-                      <span className="text-[11px] text-[#9e9e9e] tabular-nums">{years}</span>
+                      <span className="text-[var(--text-subtle)]">·</span>
+                      <span className="text-[11px] text-[var(--text-muted)] tabular-nums">{years}</span>
                     </>
                   )}
                   {p.ancestralVillage && (
                     <>
-                      <span className="text-white/20">·</span>
-                      <span className="text-[11px] text-[#b4b4b4]">{p.ancestralVillage}</span>
+                      <span className="text-[var(--text-subtle)]">·</span>
+                      <span className="text-[11px] text-[var(--text-secondary)]">{p.ancestralVillage}</span>
                     </>
                   )}
-                  <span className="text-white/20">·</span>
-                  <span className="text-[10px] text-[#f5c147]">
+                  <span className="text-[var(--text-subtle)]">·</span>
+                  <span className="text-[10px] text-[var(--accent-amber)]">
                     {isCurrentRoot ? 'Click for details' : 'Click to make root'}
                   </span>
                 </div>
@@ -1087,34 +1089,34 @@ export default function TreeCanvas({
         {/* Single-person nudge */}
         {people.length === 1 && (
           <div className="fixed bottom-14 left-1/2 -translate-x-1/2 w-[92%] max-w-lg z-20">
-            <div className="bg-[#181818]/95 backdrop-blur-md border border-white/10 rounded-2xl p-5 text-center shadow-2xl">
-              <p className="text-sm font-semibold text-[#f3f3f3]">
+            <div className="mindmap-card p-5 text-center shadow-[var(--shadow-floating)]">
+              <p className="text-sm font-semibold text-[var(--text-primary)]">
                 Your family map starts here
               </p>
-              <p className="text-[11.5px] text-[#8f8f8f] mt-1">
+              <p className="text-[11.5px] text-[var(--text-secondary)] mt-1">
                 Add parents, a spouse, or children to watch branches fan outward.
               </p>
               <div className="flex flex-wrap items-center justify-center gap-2 mt-3.5">
                 <button
                   type="button"
                   onClick={() => onQuickAdd({ mode: 'parent', target: people[0] })}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.1] hover:bg-white/[0.16] text-[#f3f3f3] text-[11.5px] font-medium transition cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-[var(--bg-active)] hover:bg-[var(--bg-hover-strong)] text-[var(--text-primary)] text-[11.5px] font-medium transition cursor-pointer"
                 >
-                  <Plus className="w-3 h-3 text-[#f5c147]" /> Add Parents
+                  <Plus className="w-3 h-3 text-[var(--accent-amber)]" /> Add Parents
                 </button>
                 <button
                   type="button"
                   onClick={() => onQuickAdd({ mode: 'spouse', target: people[0] })}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[#d8d8d8] text-[11.5px] font-medium transition cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-[var(--bg-subtle)] hover:bg-[var(--bg-hover)] border border-[var(--border-primary)] text-[var(--text-body)] text-[11.5px] font-medium transition cursor-pointer"
                 >
-                  <Plus className="w-3 h-3 text-[#f08454]" /> Add Spouse
+                  <Plus className="w-3 h-3 text-[var(--accent-coral)]" /> Add Spouse
                 </button>
                 <button
                   type="button"
                   onClick={() => onQuickAdd({ mode: 'child', target: people[0] })}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[#d8d8d8] text-[11.5px] font-medium transition cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-[var(--bg-subtle)] hover:bg-[var(--bg-hover)] border border-[var(--border-primary)] text-[var(--text-body)] text-[11.5px] font-medium transition cursor-pointer"
                 >
-                  <Plus className="w-3 h-3 text-[#d9468f]" /> Add Child
+                  <Plus className="w-3 h-3 text-[var(--accent-magenta)]" /> Add Child
                 </button>
               </div>
             </div>
@@ -1122,30 +1124,31 @@ export default function TreeCanvas({
         )}
       </div>
 
-      {/* Minimalist Obsidian Legend Bar */}
-      <div className="hidden sm:flex items-center flex-wrap gap-x-5 gap-y-1 px-6 py-2 bg-[#121212] border-t border-white/[0.06] text-[10.5px] text-[#787878]">
+      {/* Minimalist Theme-Aware Legend Bar */}
+      <div className="hidden sm:flex items-center flex-wrap gap-x-5 gap-y-1 px-6 py-2 bg-[var(--bg-primary)] border-t border-[var(--border-secondary)] text-[10.5px] text-[var(--text-muted)]">
         <span className="inline-flex items-center gap-1.5">
           <span
-            className="w-4 h-2.5 rounded-[4px] inline-block"
-            style={{
-              background: 'linear-gradient(135deg, #f5c147, #f08454, #d9468f)',
-              padding: '1px',
-            }}
+            className="w-4 h-2.5 rounded-xs inline-block"
+            style={{ background: 'var(--accent-gradient)', padding: '1px' }}
           >
-            <span className="block w-full h-full bg-[#121212] rounded-[3px]" />
+            <span className="block w-full h-full bg-[var(--bg-primary)] rounded-xs" />
           </span>
           Root / You
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="w-5 border-t border-[#dcdcdc]/60 inline-block" /> Lineage
+          <span
+            className="w-5 border-t inline-block"
+            style={{ borderColor: 'var(--curve-stroke)' }}
+          />{' '}
+          Lineage
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="text-[#6f6f6f] font-medium">&amp;</span> Couple
+          <span className="text-[var(--node-sep)] font-medium">&amp;</span> Couple
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="italic text-[#969696]">Name</span> Pending
+          <span className="italic text-[var(--node-text-pending)]">Name</span> Pending
         </span>
-        <span className="ml-auto text-[#666666]">
+        <span className="ml-auto text-[var(--text-subtle)]">
           Click any name to make root · Click active root for details · Hover to trace · Double-tap to focus
         </span>
       </div>

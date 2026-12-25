@@ -63,11 +63,11 @@ export default function App() {
 
   if (loading) {
     return (
-      <div className="min-h-screen mindmap-canvas-bg flex flex-col items-center justify-center gap-3 text-[#e8e8e8]">
-        <div className="w-12 h-12 rounded-2xl mindmap-root-pill text-[#f5c147] flex items-center justify-center animate-pulse">
+      <div className="min-h-screen mindmap-canvas-bg flex flex-col items-center justify-center gap-3 text-[var(--text-primary)]">
+        <div className="w-12 h-12 rounded-sm mindmap-root-pill text-[var(--accent-amber)] flex items-center justify-center animate-pulse">
           <TreePine className="w-6 h-6" />
         </div>
-        <div className="text-[11px] font-medium tracking-wider uppercase text-[#7f7f7f]">
+        <div className="text-[11px] font-medium tracking-wider uppercase text-[var(--text-muted)]">
           Opening Family Map…
         </div>
       </div>
@@ -171,7 +171,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-[#121212] text-[#e8e8e8]">
+    <div className="min-h-screen flex flex-col md:flex-row bg-[var(--bg-primary)] text-[var(--text-body)]">
       {/* Collapsible Left Navigation Sidepanel (contracts main page smoothly on desktop) */}
       <Navbar
         activeTab={activeTab}
@@ -194,7 +194,7 @@ export default function App() {
       <div className="flex-1 min-w-0 flex flex-col min-h-0">
         <main className="flex-1 min-w-0">
           {dataLoading && people.length === 0 ? (
-            <div className="flex items-center justify-center h-80 text-xs text-[#7f7f7f]">
+            <div className="flex items-center justify-center h-80 text-xs text-[var(--text-muted)]">
               Loading archive…
             </div>
           ) : activeTab === 'tree' ? (
@@ -300,10 +300,10 @@ export default function App() {
       {/* Toast Notification */}
       {toast && (
         <div
-          className={`fixed bottom-5 right-5 z-[60] px-4 py-2.5 rounded-xl shadow-2xl text-xs font-medium border backdrop-blur-md animate-fade-slide ${
+          className={`fixed bottom-5 right-5 z-[60] px-4 py-2.5 rounded-sm text-xs font-medium border backdrop-blur-md animate-fade-slide shadow-[var(--shadow-floating)] ${
             toast.type === 'error'
-              ? 'bg-[#2a1618]/95 border-red-500/30 text-red-200'
-              : 'bg-[#1a1a1a]/95 border-[#f5c147]/35 text-[#f3f3f3]'
+              ? 'bg-[var(--accent-danger-bg)] border-[var(--accent-danger-border)] text-[var(--accent-danger)]'
+              : 'bg-[var(--bg-elevated)] border-[var(--btn-primary-border)] text-[var(--text-primary)]'
           }`}
         >
           {toast.message}
