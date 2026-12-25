@@ -78,6 +78,7 @@
   --node-text: #d4d4d4;
   --node-text-pending: #969696;
   --node-sep: #6f6f6f;
+  --canvas-dot: rgba(255, 255, 255, 0.11);
 
   /* Shadows */
   --shadow-card: 0 10px 32px -12px rgba(0, 0, 0, 0.55);
@@ -166,6 +167,7 @@
   --node-text: #27272a;
   --node-text-pending: #71717a;
   --node-sep: #9a9aa2;
+  --canvas-dot: rgba(20, 20, 22, 0.12);
 
   /* Shadows */
   --shadow-card: 0 8px 24px -12px rgba(15, 15, 20, 0.12), 0 1px 2px rgba(15, 15, 20, 0.04);

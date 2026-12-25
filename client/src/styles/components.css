@@ -5,6 +5,13 @@
     background-color: var(--bg-primary);
   }
 
+  .mindmap-dot-grid {
+    background-image: radial-gradient(circle, var(--canvas-dot) 1px, transparent 1px);
+    background-size: 28px 28px;
+    background-position: center center;
+    background-repeat: repeat;
+  }
+
   .mindmap-card {
     background-color: var(--bg-surface);
     border: 1px solid var(--border-secondary);

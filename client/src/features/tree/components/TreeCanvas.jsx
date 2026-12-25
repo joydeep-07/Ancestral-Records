@@ -163,6 +163,7 @@ export default function TreeCanvas({
       >
         <div
           ref={contentRef}
+          className="mindmap-dot-grid"
           style={{
             width: `${scaledWidth}px`,
             height: `${scaledHeight}px`,
