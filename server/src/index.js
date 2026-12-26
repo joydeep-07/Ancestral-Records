@@ -3,6 +3,7 @@ import { env, hasSmtpConfig } from './config/env.js';
 import { connectDB, disconnectDB } from './config/db.js';
 import { createApp } from './app.js';
 import { closeSocket, initSocket } from './socket/index.js';
+import { verifySmtpConnection } from './services/mailService.js';
 
 async function start() {
   await connectDB();
@@ -25,6 +26,10 @@ async function start() {
     console.log(
       `[Server] Ancestral Records API & WebSocket listening on 0.0.0.0:${env.port} (${env.nodeEnv})`
     );
+    // Run non-blocking SMTP check so startup/health checks are never delayed
+    if (hasSmtpConfig()) {
+      verifySmtpConnection().catch(() => {});
+    }
   });
 
   let shuttingDown = false;

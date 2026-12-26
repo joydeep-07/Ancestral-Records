@@ -28,6 +28,28 @@ const allowedOrigins = rawClientUrls
 const mongoUri = (process.env.MONGODB_URI || '').trim() || (isProd ? '' : 'mongodb://127.0.0.1:27017/family_tree');
 const jwtSecret = (process.env.JWT_SECRET || '').trim() || (isProd ? '' : 'dev_only_change_this_secret');
 
+function stripSurroundingQuotes(value) {
+  return String(value || '')
+    .trim()
+    .replace(/^["']|["']$/g, '')
+    .trim();
+}
+
+const smtpHost = stripSurroundingQuotes(process.env.SMTP_HOST);
+const smtpPort = Number(stripSurroundingQuotes(process.env.SMTP_PORT)) || 587;
+const rawSmtpSecure = stripSurroundingQuotes(process.env.SMTP_SECURE).toLowerCase();
+const smtpSecure = smtpPort === 465 ? true : rawSmtpSecure === 'true';
+const smtpRequireTls = !smtpSecure && smtpPort === 587;
+const smtpUser = stripSurroundingQuotes(process.env.SMTP_USER);
+const smtpPass = stripSurroundingQuotes(process.env.SMTP_PASS).replace(/\s+/g, '');
+const rawEmailFrom = stripSurroundingQuotes(process.env.EMAIL_FROM);
+const smtpFrom =
+  rawEmailFrom && !/example\.com/i.test(rawEmailFrom)
+    ? rawEmailFrom
+    : smtpUser
+      ? `Ancestral Records <${smtpUser}>`
+      : 'Ancestral Records <no-reply@example.com>';
+
 export const env = {
   nodeEnv,
   isProd,
@@ -37,12 +59,13 @@ export const env = {
   clientUrl: allowedOrigins[0] || (isProd ? '' : 'http://localhost:5173'),
   allowedOrigins,
   smtp: {
-    host: (process.env.SMTP_HOST || '').trim(),
-    port: Number(process.env.SMTP_PORT) || 587,
-    secure: String(process.env.SMTP_SECURE || 'false').toLowerCase() === 'true',
-    user: (process.env.SMTP_USER || '').trim(),
-    pass: (process.env.SMTP_PASS || '').replace(/\s+/g, ''),
-    from: (process.env.EMAIL_FROM || 'Ancestral Records <no-reply@example.com>').trim(),
+    host: smtpHost,
+    port: smtpPort,
+    secure: smtpSecure,
+    requireTLS: smtpRequireTls,
+    user: smtpUser,
+    pass: smtpPass,
+    from: smtpFrom,
   },
 };
 

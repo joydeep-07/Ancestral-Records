@@ -29,6 +29,7 @@ export function errorHandler(err, _req, res, _next) {
   }
 
   if (err?.code === 'EAUTH' || err?.responseCode === 535) {
+    console.error('[SMTP Error]', { code: err?.code, responseCode: err?.responseCode, command: err?.command });
     return res.status(502).json({
       error:
         'Email delivery failed: SMTP authentication was rejected. Please verify the mail server credentials.',
@@ -40,10 +41,20 @@ export function errorHandler(err, _req, res, _next) {
     err?.code === 'EBADNAME' ||
     err?.code === 'ECONNECTION' ||
     err?.code === 'ESOCKET' ||
-    err?.code === 'ETIMEDOUT'
+    err?.code === 'ETIMEDOUT' ||
+    err?.code === 'ENETUNREACH'
   ) {
+    console.error('[SMTP Error]', {
+      code: err?.code,
+      responseCode: err?.responseCode,
+      command: err?.command,
+      syscall: err?.syscall,
+    });
     return res.status(502).json({
-      error: 'Email delivery service is temporarily unavailable. Please try again shortly.',
+      error:
+        err?.code === 'ETIMEDOUT'
+          ? 'Email delivery timed out while connecting to the mail server. Please try again shortly.'
+          : 'Email delivery service is temporarily unavailable. Please try again shortly.',
     });
   }
 
