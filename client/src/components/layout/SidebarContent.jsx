@@ -44,7 +44,7 @@ export default function SidebarContent({
                 <TreePine className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <div className="text-[11px] uppercase font-semibold tracking-tight text-[var(--text-primary)] leading-none truncate">
+                <div className="font-display text-[11px] uppercase font-semibold tracking-tight text-[var(--text-primary)] leading-none truncate">
                   Ancestral Record
                 </div>
                 <div className="text-[10px] text-[var(--text-muted)] mt-1 truncate">

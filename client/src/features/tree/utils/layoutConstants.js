@@ -13,10 +13,10 @@ export const TOP_BRANCH_GAP_Y = 38;
 export const PADDING_X = 96;
 export const PADDING_Y = 92;
 
-export const ROOT_FONT = '600 15px "Inter", system-ui, -apple-system, sans-serif';
-export const NODE_FONT = '500 13px "Inter", system-ui, -apple-system, sans-serif';
+export const ROOT_FONT = '600 15px "Roboto", sans-serif';
+export const NODE_FONT = '500 13px "Roboto", sans-serif';
 export const SEP_TEXT = '  &  ';
-export const SEP_FONT = '400 11.5px "Inter", system-ui, -apple-system, sans-serif';
+export const SEP_FONT = '400 11.5px "Roboto", sans-serif';
 
 export function formatGenBadge(gen) {
   if (gen === 0) return 'Gen 0 · You';

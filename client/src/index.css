@@ -1,10 +1,32 @@
 @import "tailwindcss";
-
-@theme {
-  --font-serif: "Inter", system-ui, -apple-system, sans-serif;
-  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
-}
-
 @import "./styles/theme.css";
 @import "./styles/components.css";
 @import "./styles/animations.css";
+
+@font-face {
+  font-family: "Roboto";
+  src: url("../assets/fonts/Roboto.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Marcellus";
+  src: url("../assets/fonts/Marcellus.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --font-default: "Roboto", sans-serif;
+  --font-accent: "Marcellus", serif;
+}
+
+@theme {
+  --font-sans: "Roboto", sans-serif;
+  --font-serif: "Marcellus", serif;
+  --font-display: "Marcellus", serif;
+  --font-mono: "Roboto", sans-serif;
+}

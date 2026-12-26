@@ -4,7 +4,7 @@ export function EmptyTreeState({ hasOnlySelf, onAddParent, onAddSpouse, onAddChi
   if (hasOnlySelf) {
     return (
       <div className="mindmap-card border-dashed border-[var(--border-dashed)] p-6 max-w-lg mx-auto text-center animate-fade-slide">
-        <p className="text-lg font-semibold text-[var(--text-primary)] tracking-tight">
+        <p className="font-display text-lg font-semibold text-[var(--text-primary)] tracking-tight">
           Your Family Map Starts Here
         </p>
         <p className="text-xs text-[var(--text-secondary)] mt-1.5 leading-relaxed">

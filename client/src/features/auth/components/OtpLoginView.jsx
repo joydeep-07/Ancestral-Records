@@ -137,15 +137,13 @@ export default function OtpLoginView({ onVerified }) {
       <div className="absolute top-4 right-4">
         <ThemeToggle />
       </div>
-      <div className="w-full max-w-md animate-fade-slide">
+      <div className="w-full max-w-2xl animate-fade-slide">
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-sm mindmap-root-pill text-[var(--accent-amber)] mb-4 shadow-[var(--shadow-root-glow)]">
-            <TreePine className="w-6 h-6" />
-          </div>
+         
           <h1 className="text-3xl font-semibold text-[var(--text-primary)] tracking-tight">
-            Family Tree &amp; Ancestry
+           Ancestral Records
           </h1>
-          <p className="text-xs text-[var(--text-secondary)] mt-2 max-w-xs mx-auto leading-relaxed">
+          <p className="text-xs text-[var(--text-secondary)] mt-2 mx-auto leading-relaxed">
             A living, private archive of your lineage. Passwordless sign-in via your email.
           </p>
         </div>

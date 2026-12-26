@@ -17,7 +17,7 @@ export default function MobileHeader({ open, onToggle, onAddPerson }) {
         <div className="w-7 h-7 rounded-sm bg-[var(--bg-elevated)] border border-[var(--border-primary)] text-[var(--text-primary)] flex items-center justify-center shrink-0">
           <TreePine className="w-3.5 h-3.5" />
         </div>
-        <span className="text-sm font-semibold tracking-tight text-[var(--text-primary)] truncate">
+        <span className="font-display text-sm font-semibold tracking-tight text-[var(--text-primary)] truncate">
           Family Tree
         </span>
       </div>
