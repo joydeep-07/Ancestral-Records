@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import gsap from 'gsap';
 import Lenis from 'lenis';
 import { useEscapeKey } from '../../../hooks/useEscapeKey.js';
+import { findDefaultRootPersonId } from '../utils/rootSelection.js';
 import {
   DESKTOP_MEDIA_QUERY,
   LEFT_PANEL_COLLAPSED_PX,
@@ -250,31 +251,19 @@ export function useTreeViewport({
 
   const centerOnSubject = useCallback(
     (animate = true) => {
-      const vp = viewportRef.current;
-      if (!vp || layout.nodes.length === 0) return;
+      if (layout.nodes.length === 0) return;
 
-      const targetNode = layout.nodes.find((n) => n.id === String(subjectId));
-      if (!targetNode) {
-        // If "You" is not in the currently displayed subtree, focus directly on You
-        if (subjectId && peopleMap.has(String(subjectId)) && onSetRoot) {
-          onSetRoot(String(subjectId));
-          return;
-        }
-        fitWholeTree(animate);
+      const grandfatherRootId = findDefaultRootPersonId(people, subjectId);
+      setFocusedCluster(null);
+
+      if (grandfatherRootId && onSetRoot && layout.activeRootId !== String(grandfatherRootId)) {
+        onSetRoot(String(grandfatherRootId));
         return;
       }
 
-      const nextScale = vp.clientWidth < 640 ? 0.85 : 1;
-      setFocusedCluster(null);
-      if (animate) {
-        animateZoomToPoint(nextScale, targetNode.centerX, targetNode.centerY);
-      } else {
-        setScale(nextScale);
-        vp.scrollLeft = Math.max(0, targetNode.centerX * nextScale - vp.clientWidth / 2);
-        vp.scrollTop = Math.max(0, targetNode.centerY * nextScale - vp.clientHeight / 2);
-      }
+      fitWholeTree(animate);
     },
-    [layout.nodes, subjectId, peopleMap, onSetRoot, fitWholeTree, animateZoomToPoint]
+    [layout.nodes.length, layout.activeRootId, people, subjectId, onSetRoot, fitWholeTree]
   );
 
   const resetFocusView = useCallback(() => {
