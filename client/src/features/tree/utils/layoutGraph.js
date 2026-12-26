@@ -1,5 +1,5 @@
 import { extractYear } from '../../../utils/index.js';
-import { NODE_HEIGHT, ROOT_HEIGHT, VIRTUAL_ROOT_ID } from './layoutConstants.js';
+import { NODE_HEIGHT } from './layoutConstants.js';
 
 export function buildAdjacency(people, map) {
   const spouseMap = new Map();
@@ -167,7 +167,6 @@ export function createHierarchy({
       gen,
       depth: 0,
       isRoot: false,
-      isVirtual: false,
       hasSelf: members.includes(subjectKey),
       label: null,
       x: 0,
@@ -186,7 +185,7 @@ export function createHierarchy({
   };
 
   const rootUnits = [];
-  let topRoot;
+  let roots = [];
   let prevGenerationPersonId = null;
 
   if (focusedRootKey) {
@@ -250,7 +249,6 @@ export function createHierarchy({
             depth: 0,
             isRoot: false,
             isContext: true,
-            isVirtual: false,
             hasSelf: sid === subjectKey,
             label: null,
             x: 0,
@@ -284,7 +282,6 @@ export function createHierarchy({
           depth: 0,
           isRoot: false,
           isContext: true,
-          isVirtual: false,
           hasSelf: orderedParents.includes(subjectKey),
           label: null,
           x: 0,
@@ -304,9 +301,9 @@ export function createHierarchy({
           unitByMember.set(pid, parentUnit);
         }
 
-        topRoot = parentUnit;
+        roots = [parentUnit];
       } else {
-        topRoot = focused;
+        roots = [focused];
       }
     }
   } else {
@@ -342,33 +339,10 @@ export function createHierarchy({
     }
 
     if (rootUnits.length === 1) {
-      topRoot = rootUnits[0];
-      topRoot.isRoot = true;
-    } else {
-      topRoot = {
-        id: VIRTUAL_ROOT_ID,
-        members: [],
-        primaryId: VIRTUAL_ROOT_ID,
-        children: rootUnits,
-        parentUnitId: null,
-        gen: null,
-        depth: 0,
-        isRoot: true,
-        isVirtual: true,
-        hasSelf: false,
-        label: 'Family Tree',
-        x: 0,
-        y: 0,
-        width: 0,
-        height: ROOT_HEIGHT,
-        centerY: 0,
-        subtreeHeight: ROOT_HEIGHT,
-        memberLayouts: [],
-        separators: [],
-      };
-      for (const ru of rootUnits) ru.parentUnitId = topRoot.id;
+      rootUnits[0].isRoot = true;
     }
+    roots = rootUnits;
   }
 
-  return { topRoot, unitByMember, prevGenerationPersonId };
+  return { roots, unitByMember, prevGenerationPersonId };
 }

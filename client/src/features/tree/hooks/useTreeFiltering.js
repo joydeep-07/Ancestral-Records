@@ -89,22 +89,15 @@ export function useTreeFiltering({
 
   const unitMatchesFilterDeep = useCallback(
     (unit) => {
-      if (!unit.isVirtual && unit.members.some((mid) => matchesFilter(mid))) return true;
+      if (unit.members.some((mid) => matchesFilter(mid))) return true;
       return (unit.children || []).some((c) => unitMatchesFilterDeep(c));
     },
     [matchesFilter]
   );
 
   const unitMatchesFilter = useCallback(
-    (unit) => {
-      if (unit.isVirtual) {
-        return !normalizedQuery && branch === 'all'
-          ? true
-          : unit.children.some((c) => unitMatchesFilterDeep(c));
-      }
-      return unit.members.some((mid) => matchesFilter(mid));
-    },
-    [branch, normalizedQuery, matchesFilter, unitMatchesFilterDeep]
+    (unit) => unit.members.some((mid) => matchesFilter(mid)),
+    [matchesFilter]
   );
 
   const hasActiveFilter = Boolean(normalizedQuery || (branch !== 'all' && !layout.activeRootId));

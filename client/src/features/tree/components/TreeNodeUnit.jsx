@@ -19,7 +19,6 @@ function TreeNodeUnit({
   const filterOk = !hasActiveFilter || unitMatchesFilter(unit);
   const focusOk =
     !focusedCluster ||
-    unit.isVirtual ||
     unit.members.some((mid) => focusedCluster.ids.has(mid));
 
   let unitOpacity = unit.isContext ? 0.76 : 1;
@@ -27,28 +26,6 @@ function TreeNodeUnit({
   else if (focusedCluster && !focusOk) unitOpacity = 0.14;
   else if (highlightedLineage && !inHoverLineage) unitOpacity = 0.18;
   else if (highlightedLineage && inHoverLineage) unitOpacity = 1;
-
-  if (unit.isVirtual) {
-    return (
-      <div
-        data-anim="node"
-        style={{
-          left: unit.x,
-          top: unit.y,
-          width: unit.width,
-          height: unit.height,
-          opacity: unitOpacity,
-          boxShadow: 'var(--shadow-root-glow)',
-          transition: 'opacity 220ms ease',
-        }}
-        className="absolute mindmap-root-pill flex items-center justify-center"
-      >
-        <span className="text-[15px] font-semibold tracking-tight text-[var(--text-primary)] whitespace-nowrap select-none">
-          {unit.label}
-        </span>
-      </div>
-    );
-  }
 
   const isRootPill = unit.isRoot;
   const isSelfPill = !isRootPill && unit.hasSelf;

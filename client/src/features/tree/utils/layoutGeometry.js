@@ -19,7 +19,7 @@ import {
 } from './layoutConstants.js';
 import { measureTextWidth } from './textMeasure.js';
 
-export function measureAndAssignCoords(topRoot, map) {
+export function measureAndAssignCoords(roots, map) {
   const allUnits = [];
   const maxWidthByDepth = new Map();
   const maxChildrenByDepth = new Map();
@@ -37,34 +37,29 @@ export function measureAndAssignCoords(topRoot, map) {
     unit.memberLayouts = [];
     unit.separators = [];
 
-    if (unit.isVirtual) {
-      const labelW = measureTextWidth(unit.label, ROOT_FONT);
-      unit.width = labelW + padX * 2;
-    } else {
-      let cursor = padX;
-      unit.members.forEach((mid, idx) => {
-        const person = map.get(mid);
-        const name = person?.fullName || 'Unknown';
-        const mw = measureTextWidth(name, font);
-        unit.memberLayouts.push({
-          id: mid,
-          person,
-          offsetX: cursor,
-          width: mw,
-        });
-        cursor += mw;
-        if (idx < unit.members.length - 1) {
-          unit.separators.push({
-            key: `sep-${unit.id}-${idx}`,
-            offsetX: cursor,
-            width: sepWidth,
-            text: '&',
-          });
-          cursor += sepWidth;
-        }
+    let cursor = padX;
+    unit.members.forEach((mid, idx) => {
+      const person = map.get(mid);
+      const name = person?.fullName || 'Unknown';
+      const mw = measureTextWidth(name, font);
+      unit.memberLayouts.push({
+        id: mid,
+        person,
+        offsetX: cursor,
+        width: mw,
       });
-      unit.width = cursor + padX;
-    }
+      cursor += mw;
+      if (idx < unit.members.length - 1) {
+        unit.separators.push({
+          key: `sep-${unit.id}-${idx}`,
+          offsetX: cursor,
+          width: sepWidth,
+          text: '&',
+        });
+        cursor += sepWidth;
+      }
+    });
+    unit.width = cursor + padX;
 
     maxWidthByDepth.set(depth, Math.max(maxWidthByDepth.get(depth) || 0, unit.width));
     maxChildrenByDepth.set(
@@ -77,7 +72,9 @@ export function measureAndAssignCoords(topRoot, map) {
     }
   };
 
-  measureUnit(topRoot, 0);
+  for (const root of roots) {
+    measureUnit(root, 0);
+  }
 
   // Compute column X origins based on max measured width + graceful fan corridor
   const maxDepth = Math.max(0, ...maxWidthByDepth.keys());
@@ -120,7 +117,13 @@ export function measureAndAssignCoords(topRoot, map) {
     return unit.subtreeHeight;
   };
 
-  computeSubtreeHeight(topRoot);
+  let totalForestHeight = 0;
+  for (let i = 0; i < roots.length; i++) {
+    totalForestHeight += computeSubtreeHeight(roots[i]);
+    if (i > 0) {
+      totalForestHeight += gapBetweenSiblings(roots[i - 1], roots[i], 0);
+    }
+  }
 
   // Assign X & Y coordinates top-down; center each parent vertically over its children
   const assignCoords = (unit, topY) => {
@@ -158,11 +161,17 @@ export function measureAndAssignCoords(topRoot, map) {
 
   // Canvas dimensions with generous dark breathing room
   const canvasWidth = Math.max(1080, runningX - 108 + PADDING_X);
-  const canvasHeight = Math.max(620, topRoot.subtreeHeight + PADDING_Y * 2);
+  const canvasHeight = Math.max(620, totalForestHeight + PADDING_Y * 2);
 
-  // Vertically center the tree inside the canvas when the tree is shorter than the minimum height
-  const startY = Math.max(PADDING_Y, (canvasHeight - topRoot.subtreeHeight) / 2);
-  assignCoords(topRoot, startY);
+  // Vertically center independent branches inside the canvas when shorter than the minimum height
+  let cursorY = Math.max(PADDING_Y, (canvasHeight - totalForestHeight) / 2);
+  for (let i = 0; i < roots.length; i++) {
+    if (i > 0) {
+      cursorY += gapBetweenSiblings(roots[i - 1], roots[i], 0);
+    }
+    assignCoords(roots[i], cursorY);
+    cursorY += roots[i].subtreeHeight;
+  }
 
   return { allUnits, colX, canvasWidth, canvasHeight };
 }
@@ -279,7 +288,6 @@ export function buildEdges({ people, allUnits, unitByMember, parentsOf, spouseMa
 export function flattenNodes(allUnits) {
   const nodes = [];
   for (const unit of allUnits) {
-    if (unit.isVirtual) continue;
     for (const ml of unit.memberLayouts) {
       nodes.push({
         id: ml.id,
@@ -302,7 +310,7 @@ export function flattenNodes(allUnits) {
 export function buildGenLabels(allUnits, colX) {
   const genByDepth = new Map();
   for (const u of allUnits) {
-    if (u.isVirtual || u.gen == null) continue;
+    if (u.gen == null) continue;
     if (!genByDepth.has(u.depth)) genByDepth.set(u.depth, u.gen);
   }
   return [...genByDepth.entries()]

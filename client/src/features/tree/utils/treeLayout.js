@@ -41,7 +41,7 @@ export function buildTreeLayout(people, subjectId, rootPersonId = null) {
     rootPersonId && map.has(String(rootPersonId)) ? String(rootPersonId) : null;
 
   const { spouseMap, childrenByParent, parentsOf } = buildAdjacency(people, map);
-  const { topRoot, unitByMember, prevGenerationPersonId } = createHierarchy({
+  const { roots, unitByMember, prevGenerationPersonId } = createHierarchy({
     people,
     map,
     gens,
@@ -52,11 +52,11 @@ export function buildTreeLayout(people, subjectId, rootPersonId = null) {
     parentsOf,
   });
 
-  if (!topRoot) {
+  if (roots.length === 0) {
     return EMPTY_LAYOUT;
   }
 
-  const { allUnits, colX, canvasWidth, canvasHeight } = measureAndAssignCoords(topRoot, map);
+  const { allUnits, colX, canvasWidth, canvasHeight } = measureAndAssignCoords(roots, map);
   const edges = buildEdges({ people, allUnits, unitByMember, parentsOf, spouseMap });
   const nodes = flattenNodes(allUnits);
   const genLabels = buildGenLabels(allUnits, colX);

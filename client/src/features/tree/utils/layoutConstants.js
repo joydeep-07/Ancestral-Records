@@ -18,8 +18,6 @@ export const NODE_FONT = '500 13px "Inter", system-ui, -apple-system, sans-serif
 export const SEP_TEXT = '  &  ';
 export const SEP_FONT = '400 11.5px "Inter", system-ui, -apple-system, sans-serif';
 
-export const VIRTUAL_ROOT_ID = '__family_root__';
-
 export function formatGenBadge(gen) {
   if (gen === 0) return 'Gen 0 · You';
   if (gen === -1) return 'Gen −1 · Parents';
