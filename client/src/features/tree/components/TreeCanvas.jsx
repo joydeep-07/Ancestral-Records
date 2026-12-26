@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
 import { createPeopleMap } from '../../../utils/index.js';
 import { buildTreeLayout } from '../utils/treeLayout.js';
 import { useTreeFiltering } from '../hooks/useTreeFiltering.js';
@@ -13,11 +13,13 @@ import TreeEmptyState from './TreeEmptyState.jsx';
 import SinglePersonNudge from './SinglePersonNudge.jsx';
 import TreeLegend from './TreeLegend.jsx';
 
-export default function TreeCanvas({
+function TreeCanvas({
   people,
   subjectId,
   selectedId,
   rootPersonId,
+  leftSidebarOpen = false,
+  rightSidebarOpen = false,
   onSetRoot,
   onSelectPerson,
   onQuickAdd,
@@ -87,7 +89,15 @@ export default function TreeCanvas({
     handleDoubleClick,
     handleTouchEnd,
     handleWheel,
-  } = useTreeViewport({ people, peopleMap, subjectId, layout, onSetRoot });
+  } = useTreeViewport({
+    people,
+    peopleMap,
+    subjectId,
+    layout,
+    onSetRoot,
+    leftSidebarOpen,
+    rightSidebarOpen,
+  });
 
   useTreeAnimations({
     stageRef,
@@ -226,13 +236,15 @@ export default function TreeCanvas({
             />
           </div>
         </div>
-
-        {people.length === 1 && (
-          <SinglePersonNudge person={people[0]} onQuickAdd={onQuickAdd} />
-        )}
       </div>
+
+      {people.length === 1 && (
+        <SinglePersonNudge person={people[0]} onQuickAdd={onQuickAdd} />
+      )}
 
       <TreeLegend />
     </div>
   );
 }
+
+export default memo(TreeCanvas);

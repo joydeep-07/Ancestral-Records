@@ -2,7 +2,7 @@ import { Plus } from 'lucide-react';
 
 export default function SinglePersonNudge({ person, onQuickAdd }) {
   return (
-    <div className="fixed bottom-14 left-1/2 -translate-x-1/2 w-[92%] max-w-lg z-20">
+    <div className="absolute bottom-14 left-1/2 -translate-x-1/2 w-[92%] max-w-lg z-20">
       <div className="mindmap-card p-5 text-center shadow-[var(--shadow-floating)]">
         <p className="text-sm font-semibold text-[var(--text-primary)]">
           Your family map starts here

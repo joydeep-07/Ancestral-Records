@@ -1,5 +1,4 @@
-import { memo, useMemo } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { memo, useEffect, useMemo, useState } from 'react';
 import {
   X,
   Edit3,
@@ -17,15 +16,64 @@ import {
 } from 'lucide-react';
 import { createPeopleMap, formatGender, getRelationship } from '../../../utils/index.js';
 import { InviteStatusBadge, VerificationBadge } from '../../../components/common/StatusBadge.jsx';
+import {
+  DockedSidePanel,
+  MobileSideDrawer,
+  PANEL_TRANSITION_MS,
+  RIGHT_PANEL_OPEN_WIDTH_CLASS,
+  useIsDesktop,
+} from '../../../components/layout/SidePanel.jsx';
 import { ConnectionList, InfoRow } from './PersonDrawerSections.jsx';
 
-const DRAWER_EASE = [0.22, 1, 0.36, 1];
-
 function PersonDrawer({ person, ...props }) {
+  const isDesktop = useIsDesktop();
+  const isOpen = Boolean(person);
+  const [cachedPerson, setCachedPerson] = useState(person);
+
+  if (person && person !== cachedPerson) {
+    setCachedPerson(person);
+  }
+
+  useEffect(() => {
+    if (isOpen || !cachedPerson) return undefined;
+    const timer = window.setTimeout(() => {
+      setCachedPerson(null);
+    }, PANEL_TRANSITION_MS);
+    return () => window.clearTimeout(timer);
+  }, [isOpen, cachedPerson]);
+
+  const displayPerson = person || cachedPerson;
+  const panelBody = displayPerson ? (
+    <PersonDrawerPanel
+      person={displayPerson}
+      widthClassName={isDesktop ? RIGHT_PANEL_OPEN_WIDTH_CLASS : 'w-full'}
+      {...props}
+    />
+  ) : null;
+
+  if (isDesktop) {
+    return (
+      <DockedSidePanel
+        side="right"
+        open={isOpen}
+        widthClassName={isOpen ? RIGHT_PANEL_OPEN_WIDTH_CLASS : 'w-0'}
+        ariaLabel="Person details"
+      >
+        {panelBody}
+      </DockedSidePanel>
+    );
+  }
+
   return (
-    <AnimatePresence>
-      {person && <PersonDrawerPanel key="person-drawer" person={person} {...props} />}
-    </AnimatePresence>
+    <MobileSideDrawer
+      side="right"
+      open={isOpen}
+      onClose={props.onClose}
+      ariaLabel="Person details"
+      panelClassName="w-full max-w-md"
+    >
+      {panelBody}
+    </MobileSideDrawer>
   );
 }
 
@@ -33,6 +81,7 @@ export default memo(PersonDrawer);
 
 function PersonDrawerPanel({
   person,
+  widthClassName,
   people,
   subjectId,
   rootPersonId,
@@ -74,23 +123,10 @@ function PersonDrawerPanel({
   }, [person.parentIds, person.spouseIds, peopleMap, people, pid]);
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end">
-      <motion.div
-        className="absolute inset-0 bg-black/10 backdrop-blur-[3px]"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.25, ease: DRAWER_EASE }}
-        onClick={onClose}
-      />
-      <motion.aside
-        className="relative z-10 w-full max-w-md bg-[var(--bg-secondary)] h-full shadow-[var(--shadow-floating)] border-l border-[var(--border-secondary)] flex flex-col overflow-hidden"
-        initial={{ x: '100%' }}
-        animate={{ x: 0 }}
-        exit={{ x: '100%' }}
-        transition={{ duration: 0.32, ease: DRAWER_EASE }}
-      >
-        {/* Header */}
+    <div
+      className={`${widthClassName} h-full bg-[var(--bg-secondary)] border-l border-[var(--border-secondary)] flex flex-col overflow-hidden`}
+    >
+      {/* Header */}
         <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] px-6 py-5 border-b border-[var(--border-secondary)] flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2 mb-2">
@@ -265,7 +301,6 @@ function PersonDrawerPanel({
             </button>
           )}
         </div>
-      </motion.aside>
     </div>
   );
 }

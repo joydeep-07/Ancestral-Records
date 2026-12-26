@@ -33,22 +33,39 @@ export default function App() {
   } = useWorkspaceData(showToast);
 
   const [activeTab, setActiveTab] = useState('tree');
-  const [selectedPersonId, setSelectedPersonId] = useState(null);
+  // Mutual panel state guarantees left nav and right details drawer are never open simultaneously
+  const [panelState, setPanelState] = useState({ navOpen: false, selectedPersonId: null });
+  const { navOpen, selectedPersonId } = panelState;
   const [rootPersonId, setRootPersonId] = useState(null);
   const didInitDefaultRootRef = useRef(false);
   const [formState, setFormState] = useState({ open: false, mode: 'new', target: null });
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteTarget, setInviteTarget] = useState(null);
   const [dataModalOpen, setDataModalOpen] = useState(false);
-  const [navOpen, setNavOpen] = useState(false);
 
   const isWorkspaceReady = Boolean(user && !user.needsOnboarding);
 
-  const handleRealtimePersonDeleted = useCallback((deletedId) => {
-    const idStr = String(deletedId);
-    setSelectedPersonId((curr) => (curr && String(curr) === idStr ? null : curr));
-    setRootPersonId((curr) => (curr && String(curr) === idStr ? null : curr));
+  const setSelectedPersonId = useCallback((updater) => {
+    setPanelState((prev) => {
+      const nextId = typeof updater === 'function' ? updater(prev.selectedPersonId) : updater;
+      if (nextId === prev.selectedPersonId && (!nextId || !prev.navOpen)) {
+        return prev;
+      }
+      return {
+        navOpen: nextId ? false : prev.navOpen,
+        selectedPersonId: nextId,
+      };
+    });
   }, []);
+
+  const handleRealtimePersonDeleted = useCallback(
+    (deletedId) => {
+      const idStr = String(deletedId);
+      setSelectedPersonId((curr) => (curr && String(curr) === idStr ? null : curr));
+      setRootPersonId((curr) => (curr && String(curr) === idStr ? null : curr));
+    },
+    [setSelectedPersonId]
+  );
 
   const handleRealtimeUserUpdated = useCallback(
     (updatedUser) => {
@@ -85,10 +102,9 @@ export default function App() {
       loadWorkspaceData();
     } else if (!user) {
       resetWorkspaceData();
-      setSelectedPersonId(null);
+      setPanelState({ navOpen: false, selectedPersonId: null });
       setRootPersonId(null);
       didInitDefaultRootRef.current = false;
-      setNavOpen(false);
     }
   }, [isWorkspaceReady, user, loadWorkspaceData, resetWorkspaceData]);
 
@@ -138,7 +154,7 @@ export default function App() {
         }
       }
     },
-    [upsertPeople, showToast]
+    [upsertPeople, showToast, setSelectedPersonId]
   );
 
   const handleDeletePerson = useCallback(
@@ -156,7 +172,7 @@ export default function App() {
         showToast(err.message, 'error');
       }
     },
-    [removePerson, rootPersonId, showToast]
+    [removePerson, rootPersonId, showToast, setSelectedPersonId]
   );
 
   const handleCreateChecklist = useCallback(
@@ -198,7 +214,10 @@ export default function App() {
   );
 
   const handleSetRoot = useCallback((id) => setRootPersonId(id ? String(id) : null), []);
-  const handleSelectPerson = useCallback((p) => setSelectedPersonId(p._id), []);
+  const handleSelectPerson = useCallback(
+    (p) => setSelectedPersonId(p._id),
+    [setSelectedPersonId]
+  );
   const handleQuickAdd = useCallback(
     ({ mode, target }) => setFormState({ open: true, mode, target: target || null }),
     []
@@ -211,7 +230,7 @@ export default function App() {
     setInviteTarget(p);
     setInviteOpen(true);
   }, []);
-  const handleCloseDrawer = useCallback(() => setSelectedPersonId(null), []);
+  const handleCloseDrawer = useCallback(() => setSelectedPersonId(null), [setSelectedPersonId]);
   const handleEditPerson = useCallback(
     (p) => setFormState({ open: true, mode: 'edit', target: p }),
     []
@@ -220,17 +239,31 @@ export default function App() {
     (relMode, p) => setFormState({ open: true, mode: relMode, target: p }),
     []
   );
-  const handleSetAsRootFromDrawer = useCallback((p) => {
-    setRootPersonId(String(p._id));
-    setActiveTab('tree');
-    setSelectedPersonId(null);
-  }, []);
+  const handleSetAsRootFromDrawer = useCallback(
+    (p) => {
+      setRootPersonId(String(p._id));
+      setActiveTab('tree');
+      setSelectedPersonId(null);
+    },
+    [setSelectedPersonId]
+  );
   const handleFocusRoot = useCallback((p) => {
     setRootPersonId(String(p._id));
     setActiveTab('tree');
   }, []);
-  const handleToggleNav = useCallback(() => setNavOpen((prev) => !prev), []);
-  const handleCloseNavMobile = useCallback(() => setNavOpen(false), []);
+  const handleToggleNav = useCallback(() => {
+    setPanelState((prev) => {
+      const nextNavOpen = !prev.navOpen;
+      return {
+        navOpen: nextNavOpen,
+        selectedPersonId: nextNavOpen ? null : prev.selectedPersonId,
+      };
+    });
+  }, []);
+  const handleCloseNavMobile = useCallback(
+    () => setPanelState((prev) => (prev.navOpen ? { ...prev, navOpen: false } : prev)),
+    []
+  );
   const handleOpenDataModal = useCallback(() => setDataModalOpen(true), []);
   const handleCloseDataModal = useCallback(() => setDataModalOpen(false), []);
   const handleCloseForm = useCallback(
@@ -279,8 +312,13 @@ export default function App() {
     );
   }
 
+  const isRightPanelOpen = Boolean(selectedPerson);
+
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-[var(--bg-primary)] text-[var(--text-body)]">
+    <div
+      data-workspace-shell
+      className="min-h-screen flex flex-col md:flex-row overflow-x-clip bg-[var(--bg-primary)] text-[var(--text-body)]"
+    >
       {/* Collapsible Left Navigation Sidepanel (contracts main page smoothly on desktop) */}
       <Navbar
         activeTab={activeTab}
@@ -307,6 +345,8 @@ export default function App() {
               subjectId={subjectId}
               selectedId={selectedPersonId}
               rootPersonId={rootPersonId}
+              leftSidebarOpen={navOpen}
+              rightSidebarOpen={isRightPanelOpen}
               onSetRoot={handleSetRoot}
               onSelectPerson={handleSelectPerson}
               onQuickAdd={handleQuickAdd}
@@ -332,7 +372,7 @@ export default function App() {
         </main>
       </div>
 
-      {/* Person Detail Drawer */}
+      {/* Collapsible Right Person Detail Panel (contracts main workspace smoothly on desktop/tablet) */}
       <PersonDrawer
         person={selectedPerson}
         people={people}

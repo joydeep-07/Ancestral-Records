@@ -2,6 +2,12 @@ import { useCallback } from 'react';
 import { useEscapeKey } from '../../hooks/useEscapeKey.js';
 import MobileHeader from './MobileHeader.jsx';
 import SidebarContent from './SidebarContent.jsx';
+import {
+  DockedSidePanel,
+  LEFT_PANEL_COLLAPSED_WIDTH_CLASS,
+  LEFT_PANEL_EXPANDED_WIDTH_CLASS,
+  MobileSideDrawer,
+} from './SidePanel.jsx';
 
 export default function Navbar({
   activeTab,
@@ -54,41 +60,31 @@ export default function Navbar({
 
   return (
     <>
-      {/* Desktop: docked collapsible left sidepanel — smoothly contracts/expands the main page */}
-      <aside
-        aria-label="Primary navigation"
-        className={`hidden md:block shrink-0 sticky top-0 h-screen overflow-hidden transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          open ? 'w-[252px]' : 'w-16'
-        }`}
+      {/* Desktop/tablet: docked collapsible left sidepanel — smoothly contracts/expands the main page */}
+      <DockedSidePanel
+        side="left"
+        open={open}
+        widthClassName={open ? LEFT_PANEL_EXPANDED_WIDTH_CLASS : LEFT_PANEL_COLLAPSED_WIDTH_CLASS}
+        ariaLabel="Primary navigation"
       >
         <div className="h-full w-full">
           <SidebarContent expanded={open} isMobileDrawer={false} {...sharedProps} />
         </div>
-      </aside>
+      </DockedSidePanel>
 
       {/* Mobile: compact top trigger bar */}
       <MobileHeader open={open} onToggle={onToggle} onAddPerson={onAddPerson} />
 
       {/* Mobile: smooth slide-over sidepanel drawer */}
-      <div
-        className={`md:hidden fixed inset-0 z-50 transition-opacity duration-300 ${
-          open ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-        }`}
-        aria-hidden={!open}
+      <MobileSideDrawer
+        side="left"
+        open={open}
+        onClose={onCloseMobile}
+        ariaLabel="Primary navigation"
+        panelClassName="w-[min(82vw,272px)]"
       >
-        <div
-          className="absolute inset-0 bg-[var(--bg-backdrop)] backdrop-blur-[2px]"
-          onClick={onCloseMobile}
-        />
-        <aside
-          aria-label="Primary navigation"
-          className={`relative z-10 w-[min(82vw,272px)] h-full shadow-[var(--shadow-floating)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-            open ? 'translate-x-0' : '-translate-x-full'
-          }`}
-        >
-          <SidebarContent expanded isMobileDrawer {...sharedProps} />
-        </aside>
-      </div>
+        <SidebarContent expanded isMobileDrawer {...sharedProps} />
+      </MobileSideDrawer>
     </>
   );
 }

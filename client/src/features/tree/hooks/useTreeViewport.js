@@ -1,22 +1,104 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import Lenis from 'lenis';
 import { useEscapeKey } from '../../../hooks/useEscapeKey.js';
+import {
+  DESKTOP_MEDIA_QUERY,
+  LEFT_PANEL_COLLAPSED_PX,
+  LEFT_PANEL_EXPANDED_PX,
+  PANEL_TRANSITION_MS,
+  evaluateCubicBezier,
+  getRightPanelOpenWidthPx,
+} from '../../../components/layout/SidePanel.jsx';
 
-export function useTreeViewport({ people, peopleMap, subjectId, layout, onSetRoot }) {
+const MIN_SCALE = 0.2;
+const MAX_SCALE = 2.0;
+const MAX_FIT_SCALE = 1.06;
+const DEFAULT_FULL_TREE_SCALE = 0.5;
+const STAGE_ZOOM_TRANSITION = 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)';
+
+function computeCenteredTransform(layoutWidth, layoutHeight, viewportWidth, viewportHeight, scale) {
+  return {
+    scale,
+    scrollLeft: Math.max(0, (layoutWidth * scale - viewportWidth) / 2),
+    scrollTop: Math.max(0, (layoutHeight * scale - viewportHeight) / 2),
+  };
+}
+
+function computeFitTransform(layoutWidth, layoutHeight, viewportWidth, viewportHeight) {
+  const padX = Math.min(48, Math.max(24, viewportWidth * 0.08));
+  const padY = Math.min(96, Math.max(48, viewportHeight * 0.1));
+  const availW = Math.max(120, viewportWidth - padX);
+  const availH = Math.max(120, viewportHeight - padY);
+  const fitScale = Math.min(availW / layoutWidth, availH / layoutHeight);
+  const scale = Number(Math.max(MIN_SCALE, Math.min(MAX_FIT_SCALE, fitScale)).toFixed(2));
+  return computeCenteredTransform(layoutWidth, layoutHeight, viewportWidth, viewportHeight, scale);
+}
+
+function computeDefaultTransform(
+  layoutWidth,
+  layoutHeight,
+  viewportWidth,
+  viewportHeight,
+  isFullTree
+) {
+  if (isFullTree) {
+    return computeCenteredTransform(
+      layoutWidth,
+      layoutHeight,
+      viewportWidth,
+      viewportHeight,
+      DEFAULT_FULL_TREE_SCALE
+    );
+  }
+  return computeFitTransform(layoutWidth, layoutHeight, viewportWidth, viewportHeight);
+}
+
+export function useTreeViewport({
+  people,
+  peopleMap,
+  subjectId,
+  layout,
+  onSetRoot,
+  leftSidebarOpen = false,
+  rightSidebarOpen = false,
+}) {
   const viewportRef = useRef(null);
   const contentRef = useRef(null);
   const stageRef = useRef(null);
   const lenisRef = useRef(null);
   const didAutoFitRef = useRef(false);
   const prevRootRef = useRef(null);
+  const prevPanelsRef = useRef({ left: leftSidebarOpen, right: rightSidebarOpen });
   const dragStartRef = useRef({ x: 0, y: 0, scrollLeft: 0, scrollTop: 0 });
   const lastTapRef = useRef({ time: 0, x: 0, y: 0 });
   const zoomTweenRef = useRef(null);
+  const panelFitRafRef = useRef(null);
+  const initialScale = layout.activeRootId ? 0.95 : DEFAULT_FULL_TREE_SCALE;
+  const currentScaleRef = useRef(initialScale);
 
-  const [scale, setScale] = useState(0.95);
+  const [scale, setScale] = useState(initialScale);
   const [dragging, setDragging] = useState(false);
   const [focusedCluster, setFocusedCluster] = useState(null);
+
+  useEffect(() => {
+    if (!panelFitRafRef.current && !zoomTweenRef.current) {
+      currentScaleRef.current = scale;
+    }
+  }, [scale]);
+
+  const cancelPanelFit = useCallback((syncState = true) => {
+    if (panelFitRafRef.current === null) return;
+    cancelAnimationFrame(panelFitRafRef.current);
+    panelFitRafRef.current = null;
+    if (stageRef.current) {
+      stageRef.current.style.transition = STAGE_ZOOM_TRANSITION;
+    }
+    lenisRef.current?.start();
+    if (syncState) {
+      setScale(Number(Math.max(MIN_SCALE, Math.min(MAX_SCALE, currentScaleRef.current)).toFixed(2)));
+    }
+  }, []);
 
   const buildLocalCluster = useCallback(
     (canvasX, canvasY) => {
@@ -69,6 +151,7 @@ export function useTreeViewport({ people, peopleMap, subjectId, layout, onSetRoo
       const content = contentRef.current;
       if (!vp) return;
 
+      cancelPanelFit(false);
       zoomTweenRef.current?.kill();
 
       const targetScrollLeft = Math.max(0, canvasX * nextScale - vp.clientWidth / 2);
@@ -82,18 +165,21 @@ export function useTreeViewport({ people, peopleMap, subjectId, layout, onSetRoo
         stage.style.transition = 'none';
       }
 
-      const proxy = { s: scale };
+      const proxy = { s: currentScaleRef.current };
       zoomTweenRef.current = gsap.to(proxy, {
         s: nextScale,
         duration: 0.52,
         ease: 'power3.out',
         onUpdate: () => {
+          currentScaleRef.current = proxy.s;
           if (stage) stage.style.transform = `scale(${proxy.s})`;
         },
         onComplete: () => {
+          zoomTweenRef.current = null;
+          currentScaleRef.current = nextScale;
           setScale(nextScale);
           if (stage) {
-            stage.style.transition = 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)';
+            stage.style.transition = STAGE_ZOOM_TRANSITION;
           }
         },
       });
@@ -106,22 +192,33 @@ export function useTreeViewport({ people, peopleMap, subjectId, layout, onSetRoo
         overwrite: true,
       });
     },
-    [layout.width, layout.height, scale]
+    [layout.width, layout.height, cancelPanelFit]
   );
 
-  const fitWholeTree = useCallback(
-    (animate = true) => {
+  const applyTreeView = useCallback(
+    (animate = true, useDefaultFullScale = false) => {
       const vp = viewportRef.current;
       if (!vp || layout.units.length === 0) return;
 
-      const availW = Math.max(320, vp.clientWidth - 48);
-      const availH = Math.max(240, vp.clientHeight - 48);
-      const fitScale = Math.min(availW / layout.width, availH / layout.height);
-      const nextScale = Number(Math.max(0.45, Math.min(1.06, fitScale)).toFixed(2));
+      cancelPanelFit(false);
+      zoomTweenRef.current?.kill();
+      zoomTweenRef.current = null;
 
-      const targetX = Math.max(0, (layout.width * nextScale - vp.clientWidth) / 2);
-      const targetY = Math.max(0, (layout.height * nextScale - vp.clientHeight) / 2);
+      const {
+        scale: nextScale,
+        scrollLeft: targetX,
+        scrollTop: targetY,
+      } = useDefaultFullScale
+        ? computeDefaultTransform(
+            layout.width,
+            layout.height,
+            vp.clientWidth,
+            vp.clientHeight,
+            !layout.activeRootId
+          )
+        : computeFitTransform(layout.width, layout.height, vp.clientWidth, vp.clientHeight);
 
+      currentScaleRef.current = nextScale;
       setFocusedCluster(null);
       setScale(nextScale);
 
@@ -138,7 +235,17 @@ export function useTreeViewport({ people, peopleMap, subjectId, layout, onSetRoo
         vp.scrollTop = targetY;
       }
     },
-    [layout.units.length, layout.width, layout.height]
+    [layout.units.length, layout.width, layout.height, layout.activeRootId, cancelPanelFit]
+  );
+
+  const fitWholeTree = useCallback(
+    (animate = true) => applyTreeView(animate, false),
+    [applyTreeView]
+  );
+
+  const resetToDefaultView = useCallback(
+    (animate = true) => applyTreeView(animate, true),
+    [applyTreeView]
   );
 
   const centerOnSubject = useCallback(
@@ -172,8 +279,8 @@ export function useTreeViewport({ people, peopleMap, subjectId, layout, onSetRoo
 
   const resetFocusView = useCallback(() => {
     setFocusedCluster(null);
-    fitWholeTree(true);
-  }, [fitWholeTree]);
+    resetToDefaultView(true);
+  }, [resetToDefaultView]);
 
   const handleDoubleTapAtClient = useCallback(
     (clientX, clientY) => {
@@ -204,7 +311,16 @@ export function useTreeViewport({ people, peopleMap, subjectId, layout, onSetRoo
     ]
   );
 
-  useEffect(() => () => zoomTweenRef.current?.kill(), []);
+  useEffect(
+    () => () => {
+      zoomTweenRef.current?.kill();
+      if (panelFitRafRef.current !== null) {
+        cancelAnimationFrame(panelFitRafRef.current);
+        panelFitRafRef.current = null;
+      }
+    },
+    []
+  );
   useEscapeKey(Boolean(focusedCluster), resetFocusView);
 
   // Smooth scrolling via Lenis
@@ -248,25 +364,147 @@ export function useTreeViewport({ people, peopleMap, subjectId, layout, onSetRoo
     if (layout.units.length > 0 && !didAutoFitRef.current) {
       didAutoFitRef.current = true;
       prevRootRef.current = layout.activeRootId;
-      const id = requestAnimationFrame(() => fitWholeTree(false));
+      const id = requestAnimationFrame(() => resetToDefaultView(false));
       return () => cancelAnimationFrame(id);
     }
     return undefined;
-  }, [layout.units.length, layout.activeRootId, fitWholeTree]);
+  }, [layout.units.length, layout.activeRootId, resetToDefaultView]);
 
-  // Smoothly auto-fit whenever the active root node changes
+  // Smoothly auto-fit (or default to 50% for the full tree) whenever the active root node changes
   useEffect(() => {
     if (!didAutoFitRef.current) return undefined;
     if (prevRootRef.current === layout.activeRootId) return undefined;
     prevRootRef.current = layout.activeRootId;
-    const id = requestAnimationFrame(() => fitWholeTree(true));
+    // If a sidebar transition already scheduled a target-width fit for this same render, let it drive
+    if (panelFitRafRef.current !== null) return undefined;
+    const id = requestAnimationFrame(() => resetToDefaultView(true));
     return () => cancelAnimationFrame(id);
-  }, [layout.activeRootId, fitWholeTree]);
+  }, [layout.activeRootId, resetToDefaultView]);
+
+  // Smoothly refit and re-center the entire tree in lockstep with left/right sidebar transitions
+  useLayoutEffect(() => {
+    const prev = prevPanelsRef.current;
+    if (prev.left === leftSidebarOpen && prev.right === rightSidebarOpen) {
+      return undefined;
+    }
+    prevPanelsRef.current = { left: leftSidebarOpen, right: rightSidebarOpen };
+
+    if (!didAutoFitRef.current || layout.units.length === 0) return undefined;
+    const vp = viewportRef.current;
+    const content = contentRef.current;
+    const stage = stageRef.current;
+    if (!vp || !content || !stage) return undefined;
+
+    // Mobile sidebars are fixed overlay drawers and do not alter available canvas width
+    if (typeof window !== 'undefined' && !window.matchMedia(DESKTOP_MEDIA_QUERY).matches) {
+      return undefined;
+    }
+
+    cancelPanelFit(false);
+    zoomTweenRef.current?.kill();
+    zoomTweenRef.current = null;
+    gsap.killTweensOf(vp);
+
+    const shell = vp.closest('[data-workspace-shell]');
+    const shellWidth = shell ? shell.getBoundingClientRect().width : window.innerWidth;
+    const targetLeft = leftSidebarOpen ? LEFT_PANEL_EXPANDED_PX : LEFT_PANEL_COLLAPSED_PX;
+    const targetRight = rightSidebarOpen ? getRightPanelOpenWidthPx(window.innerWidth) : 0;
+    const targetViewportWidth = Math.max(160, shellWidth - targetLeft - targetRight);
+    const targetViewportHeight = vp.clientHeight;
+
+    const {
+      scale: targetScale,
+      scrollLeft: targetScrollLeft,
+      scrollTop: targetScrollTop,
+    } = computeDefaultTransform(
+      layout.width,
+      layout.height,
+      targetViewportWidth,
+      targetViewportHeight,
+      !layout.activeRootId
+    );
+
+    setFocusedCluster((curr) => (curr ? null : curr));
+
+    const startScale = currentScaleRef.current;
+    const startScrollLeft = vp.scrollLeft;
+    const startScrollTop = vp.scrollTop;
+
+    const needsScaleChange = Math.abs(targetScale - startScale) > 0.005;
+    const needsScrollChange =
+      Math.abs(targetScrollLeft - startScrollLeft) > 1 ||
+      Math.abs(targetScrollTop - startScrollTop) > 1;
+
+    if (!needsScaleChange && !needsScrollChange) {
+      return undefined;
+    }
+
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReduced) {
+      currentScaleRef.current = targetScale;
+      content.style.width = `${Math.ceil(layout.width * targetScale)}px`;
+      content.style.height = `${Math.ceil(layout.height * targetScale)}px`;
+      stage.style.transform = `scale(${targetScale})`;
+      vp.scrollLeft = targetScrollLeft;
+      vp.scrollTop = targetScrollTop;
+      setScale(targetScale);
+      lenisRef.current?.resize();
+      return undefined;
+    }
+
+    stage.style.transition = 'none';
+    lenisRef.current?.stop();
+    const startTime = performance.now();
+
+    const tick = (now) => {
+      const t = Math.min(1, (now - startTime) / PANEL_TRANSITION_MS);
+      const p = evaluateCubicBezier(t);
+      const s = startScale + (targetScale - startScale) * p;
+
+      currentScaleRef.current = s;
+      content.style.width = `${Math.ceil(layout.width * s)}px`;
+      content.style.height = `${Math.ceil(layout.height * s)}px`;
+      stage.style.transform = `scale(${s})`;
+      vp.scrollLeft = startScrollLeft + (targetScrollLeft - startScrollLeft) * p;
+      vp.scrollTop = startScrollTop + (targetScrollTop - startScrollTop) * p;
+
+      if (t < 1) {
+        panelFitRafRef.current = requestAnimationFrame(tick);
+      } else {
+        panelFitRafRef.current = null;
+        currentScaleRef.current = targetScale;
+        content.style.width = `${Math.ceil(layout.width * targetScale)}px`;
+        content.style.height = `${Math.ceil(layout.height * targetScale)}px`;
+        stage.style.transform = `scale(${targetScale})`;
+        vp.scrollLeft = targetScrollLeft;
+        vp.scrollTop = targetScrollTop;
+        stage.style.transition = STAGE_ZOOM_TRANSITION;
+        lenisRef.current?.start();
+        lenisRef.current?.resize();
+        setScale(targetScale);
+      }
+    };
+
+    panelFitRafRef.current = requestAnimationFrame(tick);
+    return undefined;
+  }, [
+    leftSidebarOpen,
+    rightSidebarOpen,
+    layout.width,
+    layout.height,
+    layout.units.length,
+    layout.activeRootId,
+    cancelPanelFit,
+  ]);
 
   const handlePointerDown = (e) => {
     if (e.target.closest('[data-node-btn="true"]')) return;
     const vp = viewportRef.current;
     if (!vp) return;
+    cancelPanelFit(true);
     setDragging(true);
     dragStartRef.current = {
       x: e.clientX,
@@ -315,10 +553,14 @@ export function useTreeViewport({ people, peopleMap, subjectId, layout, onSetRoo
     if (!vp) return;
     if (e.ctrlKey || e.metaKey) {
       e.preventDefault();
+      cancelPanelFit(false);
       const factor = e.deltaY < 0 ? 1.09 : 0.91;
-      setScale((prev) => Math.min(2.0, Math.max(0.4, Number((prev * factor).toFixed(2)))));
+      const next = Math.min(MAX_SCALE, Math.max(MIN_SCALE, Number((currentScaleRef.current * factor).toFixed(2))));
+      currentScaleRef.current = next;
+      setScale(next);
     } else if (e.shiftKey && Math.abs(e.deltaY) > 0) {
       e.preventDefault();
+      cancelPanelFit(true);
       gsap.to(vp, {
         scrollLeft: vp.scrollLeft + e.deltaY * 1.4,
         duration: 0.28,
@@ -326,12 +568,16 @@ export function useTreeViewport({ people, peopleMap, subjectId, layout, onSetRoo
         overwrite: 'auto',
       });
     } else if (Math.abs(e.deltaX) > 0) {
+      cancelPanelFit(true);
       vp.scrollLeft += e.deltaX;
     }
   };
 
   const adjustZoom = (delta) => {
-    setScale((prev) => Math.min(2.0, Math.max(0.4, Number((prev + delta).toFixed(2)))));
+    cancelPanelFit(false);
+    const next = Math.min(MAX_SCALE, Math.max(MIN_SCALE, Number((currentScaleRef.current + delta).toFixed(2))));
+    currentScaleRef.current = next;
+    setScale(next);
   };
 
   return {
