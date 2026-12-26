@@ -148,11 +148,12 @@ export default function GoogleSignInButton({
   return (
     <div
       className={`w-full flex flex-col items-center ${disabled ? 'pointer-events-none opacity-60' : ''}`}
+      style={{ colorScheme: 'light' }}
       aria-busy={!ready}
     >
       <div
         ref={containerRef}
-        className="w-full min-h-[44px] flex items-center justify-center"
+        className="w-full min-h-[44px] flex items-center justify-center bg-transparent"
       />
     </div>
   );
