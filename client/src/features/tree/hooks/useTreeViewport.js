@@ -17,6 +17,29 @@ const MAX_SCALE = 2.0;
 const MAX_FIT_SCALE = 1.06;
 const DEFAULT_FULL_TREE_SCALE = 0.5;
 const STAGE_ZOOM_TRANSITION = 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)';
+const TAP_SLOP_PX = 6;
+
+function clampScale(value) {
+  return Math.max(MIN_SCALE, Math.min(MAX_SCALE, value));
+}
+
+function getAnchorFromViewportPoint(vp, layoutWidth, layoutHeight, scale, vpX, vpY) {
+  const contentW = Math.max(vp.clientWidth, layoutWidth * scale);
+  const contentH = Math.max(vp.clientHeight, layoutHeight * scale);
+  return {
+    dx: (vp.scrollLeft + vpX - contentW / 2) / scale,
+    dy: (vp.scrollTop + vpY - contentH / 2) / scale,
+  };
+}
+
+function getScrollForAnchor(vp, layoutWidth, layoutHeight, scale, vpX, vpY, anchor) {
+  const contentW = Math.max(vp.clientWidth, layoutWidth * scale);
+  const contentH = Math.max(vp.clientHeight, layoutHeight * scale);
+  return {
+    scrollLeft: Math.max(0, contentW / 2 + anchor.dx * scale - vpX),
+    scrollTop: Math.max(0, contentH / 2 + anchor.dy * scale - vpY),
+  };
+}
 
 function computeCenteredTransform(layoutWidth, layoutHeight, viewportWidth, viewportHeight, scale) {
   return {
@@ -75,15 +98,29 @@ export function useTreeViewport({
   const lastTapRef = useRef({ time: 0, x: 0, y: 0 });
   const zoomTweenRef = useRef(null);
   const panelFitRafRef = useRef(null);
+  const pinchRafRef = useRef(null);
+  const pendingPinchRef = useRef(null);
+  const wheelTransitionTimerRef = useRef(null);
+  const gestureRef = useRef({ mode: 'none', moved: false });
+  const suppressTapRef = useRef(false);
+  const layoutSizeRef = useRef({ width: layout.width, height: layout.height });
+  const handleDoubleTapRef = useRef(null);
   const initialScale = layout.activeRootId ? 0.95 : DEFAULT_FULL_TREE_SCALE;
   const currentScaleRef = useRef(initialScale);
+
+  layoutSizeRef.current = { width: layout.width, height: layout.height };
 
   const [scale, setScale] = useState(initialScale);
   const [dragging, setDragging] = useState(false);
   const [focusedCluster, setFocusedCluster] = useState(null);
 
   useEffect(() => {
-    if (!panelFitRafRef.current && !zoomTweenRef.current) {
+    if (
+      !panelFitRafRef.current &&
+      !zoomTweenRef.current &&
+      gestureRef.current.mode !== 'pinch' &&
+      wheelTransitionTimerRef.current === null
+    ) {
       currentScaleRef.current = scale;
     }
   }, [scale]);
@@ -277,22 +314,27 @@ export function useTreeViewport({
       if (!vp || layout.nodes.length === 0) return;
 
       const rect = vp.getBoundingClientRect();
-      const canvasX = (clientX - rect.left + vp.scrollLeft) / scale;
-      const canvasY = (clientY - rect.top + vp.scrollTop) / scale;
+      const vpX = clientX - rect.left;
+      const vpY = clientY - rect.top;
+      const activeScale = currentScaleRef.current;
+      const anchor = getAnchorFromViewportPoint(vp, layout.width, layout.height, activeScale, vpX, vpY);
+      const canvasX = layout.width / 2 + anchor.dx;
+      const canvasY = layout.height / 2 + anchor.dy;
 
-      if (focusedCluster && scale >= 1.32) {
+      if (focusedCluster && activeScale >= 1.32) {
         resetFocusView();
         return;
       }
 
       const cluster = buildLocalCluster(canvasX, canvasY);
-      const nextScale = Math.min(1.8, Math.max(1.38, Number((scale * 1.45).toFixed(2))));
+      const nextScale = Math.min(1.8, Math.max(1.38, Number((activeScale * 1.45).toFixed(2))));
       setFocusedCluster(cluster);
       animateZoomToPoint(nextScale, canvasX, canvasY);
     },
     [
       layout.nodes.length,
-      scale,
+      layout.width,
+      layout.height,
       focusedCluster,
       buildLocalCluster,
       animateZoomToPoint,
@@ -300,12 +342,22 @@ export function useTreeViewport({
     ]
   );
 
+  handleDoubleTapRef.current = handleDoubleTapAtClient;
+
   useEffect(
     () => () => {
       zoomTweenRef.current?.kill();
       if (panelFitRafRef.current !== null) {
         cancelAnimationFrame(panelFitRafRef.current);
         panelFitRafRef.current = null;
+      }
+      if (pinchRafRef.current !== null) {
+        cancelAnimationFrame(pinchRafRef.current);
+        pinchRafRef.current = null;
+      }
+      if (wheelTransitionTimerRef.current !== null) {
+        clearTimeout(wheelTransitionTimerRef.current);
+        wheelTransitionTimerRef.current = null;
       }
     },
     []
@@ -489,7 +541,349 @@ export function useTreeViewport({
     cancelPanelFit,
   ]);
 
+  // Native non-passive touch (pinch-to-zoom + 1-finger pan), wheel (trackpad pinch), and Safari gesture handlers
+  useEffect(() => {
+    const vp = viewportRef.current;
+    if (!vp || people.length === 0) return undefined;
+
+    const applyScaleLive = (nextScale, vpX, vpY, anchor) => {
+      const stage = stageRef.current;
+      const content = contentRef.current;
+      const { width, height } = layoutSizeRef.current;
+      const { scrollLeft, scrollTop } = getScrollForAnchor(
+        vp,
+        width,
+        height,
+        nextScale,
+        vpX,
+        vpY,
+        anchor
+      );
+
+      currentScaleRef.current = nextScale;
+      if (content) {
+        content.style.width = `${Math.ceil(width * nextScale)}px`;
+        content.style.height = `${Math.ceil(height * nextScale)}px`;
+      }
+      if (stage) {
+        stage.style.transition = 'none';
+        stage.style.transform = `scale(${nextScale})`;
+      }
+      vp.scrollLeft = scrollLeft;
+      vp.scrollTop = scrollTop;
+    };
+
+    const flushPendingPinch = () => {
+      if (pinchRafRef.current !== null) {
+        cancelAnimationFrame(pinchRafRef.current);
+        pinchRafRef.current = null;
+      }
+      const pending = pendingPinchRef.current;
+      if (!pending) return;
+      pendingPinchRef.current = null;
+      applyScaleLive(pending.scale, pending.midX, pending.midY, pending.anchor);
+    };
+
+    const getClampedViewportPoint = (clientX, clientY) => {
+      const rect = vp.getBoundingClientRect();
+      return {
+        x: Math.max(0, Math.min(rect.width, clientX - rect.left)),
+        y: Math.max(0, Math.min(rect.height, clientY - rect.top)),
+      };
+    };
+
+    const isInsideDialog = (target) =>
+      target instanceof Element && Boolean(target.closest('[role="dialog"]'));
+
+    const startPinch = (touches) => {
+      const t1 = touches[0];
+      const t2 = touches[1];
+      const startDist = Math.max(1, Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY));
+      const mid = getClampedViewportPoint(
+        (t1.clientX + t2.clientX) / 2,
+        (t1.clientY + t2.clientY) / 2
+      );
+      const startScale = currentScaleRef.current;
+      const { width, height } = layoutSizeRef.current;
+      const anchor = getAnchorFromViewportPoint(vp, width, height, startScale, mid.x, mid.y);
+
+      cancelPanelFit(false);
+      zoomTweenRef.current?.kill();
+      zoomTweenRef.current = null;
+      gsap.killTweensOf(vp);
+      lenisRef.current?.stop();
+      setDragging(false);
+
+      if (stageRef.current) {
+        stageRef.current.style.transition = 'none';
+      }
+
+      gestureRef.current = {
+        mode: 'pinch',
+        startDist,
+        startScale,
+        anchor,
+        moved: true,
+      };
+      suppressTapRef.current = true;
+    };
+
+    const finishPinch = (remainingTouches, remainingInViewport) => {
+      flushPendingPinch();
+      const finalScale = Number(clampScale(currentScaleRef.current).toFixed(2));
+      currentScaleRef.current = finalScale;
+
+      if (stageRef.current) {
+        stageRef.current.style.transform = `scale(${finalScale})`;
+        stageRef.current.style.transition = STAGE_ZOOM_TRANSITION;
+      }
+      if (contentRef.current) {
+        const { width, height } = layoutSizeRef.current;
+        contentRef.current.style.width = `${Math.ceil(width * finalScale)}px`;
+        contentRef.current.style.height = `${Math.ceil(height * finalScale)}px`;
+      }
+      setScale(finalScale);
+
+      if (remainingTouches.length === 1 && remainingInViewport) {
+        const touch = remainingTouches[0];
+        gestureRef.current = {
+          mode: 'pan',
+          startX: touch.clientX,
+          startY: touch.clientY,
+          startScrollLeft: vp.scrollLeft,
+          startScrollTop: vp.scrollTop,
+          moved: true,
+        };
+        suppressTapRef.current = true;
+      } else {
+        gestureRef.current = { mode: 'none', moved: false };
+        lenisRef.current?.start();
+        lenisRef.current?.resize();
+      }
+    };
+
+    // Document-level capture handlers prevent whole-website zoom everywhere and redirect pinch to TreeCanvas
+    const onDocumentTouchStart = (e) => {
+      if (e.touches.length >= 2) {
+        e.preventDefault();
+        if (!isInsideDialog(e.target)) {
+          startPinch(e.touches);
+        }
+      }
+    };
+
+    const onDocumentTouchMove = (e) => {
+      if (e.touches.length >= 2) {
+        e.preventDefault();
+        if (isInsideDialog(e.target)) return;
+        if (gestureRef.current.mode !== 'pinch') {
+          startPinch(e.touches);
+          return;
+        }
+        const t1 = e.touches[0];
+        const t2 = e.touches[1];
+        const dist = Math.max(1, Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY));
+        const mid = getClampedViewportPoint(
+          (t1.clientX + t2.clientX) / 2,
+          (t1.clientY + t2.clientY) / 2
+        );
+        const g = gestureRef.current;
+        const nextScale = clampScale(g.startScale * (dist / g.startDist));
+
+        pendingPinchRef.current = { scale: nextScale, midX: mid.x, midY: mid.y, anchor: g.anchor };
+        if (pinchRafRef.current === null) {
+          pinchRafRef.current = requestAnimationFrame(() => {
+            pinchRafRef.current = null;
+            const pending = pendingPinchRef.current;
+            if (!pending) return;
+            pendingPinchRef.current = null;
+            applyScaleLive(pending.scale, pending.midX, pending.midY, pending.anchor);
+          });
+        }
+      }
+    };
+
+    const onDocumentTouchEnd = (e) => {
+      if (gestureRef.current.mode === 'pinch' && e.touches.length < 2) {
+        const remainingInViewport =
+          e.touches.length === 1 && vp.contains(e.touches[0].target);
+        finishPinch(e.touches, remainingInViewport);
+      }
+      if (e.touches.length === 0) {
+        suppressTapRef.current = false;
+      }
+    };
+
+    const onDocumentWheel = (e) => {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        if (isInsideDialog(e.target)) return;
+
+        cancelPanelFit(false);
+        zoomTweenRef.current?.kill();
+        zoomTweenRef.current = null;
+
+        const multiplier = e.deltaMode === 1 ? 16 : 1;
+        const clampedDelta = Math.max(-40, Math.min(40, e.deltaY * multiplier));
+        const factor = Math.exp(-clampedDelta * 0.0028);
+        const prevScale = currentScaleRef.current;
+        const nextScale = Number(clampScale(prevScale * factor).toFixed(3));
+        const pt = getClampedViewportPoint(e.clientX, e.clientY);
+        const { width, height } = layoutSizeRef.current;
+        const anchor = getAnchorFromViewportPoint(vp, width, height, prevScale, pt.x, pt.y);
+
+        applyScaleLive(nextScale, pt.x, pt.y, anchor);
+        setScale(nextScale);
+
+        if (wheelTransitionTimerRef.current !== null) {
+          clearTimeout(wheelTransitionTimerRef.current);
+        }
+        wheelTransitionTimerRef.current = setTimeout(() => {
+          wheelTransitionTimerRef.current = null;
+          const settledScale = Number(clampScale(currentScaleRef.current).toFixed(2));
+          currentScaleRef.current = settledScale;
+          setScale(settledScale);
+          if (stageRef.current && gestureRef.current.mode !== 'pinch') {
+            stageRef.current.style.transition = STAGE_ZOOM_TRANSITION;
+          }
+          lenisRef.current?.resize();
+        }, 140);
+      }
+    };
+
+    const onGestureBlock = (e) => {
+      e.preventDefault();
+    };
+
+    // Viewport-scoped single-finger pan, double-tap, and horizontal wheel scrolling
+    const onTouchStart = (e) => {
+      if (e.touches.length === 1 && gestureRef.current.mode !== 'pinch') {
+        const touch = e.touches[0];
+        gestureRef.current = {
+          mode: 'pan',
+          startX: touch.clientX,
+          startY: touch.clientY,
+          startScrollLeft: vp.scrollLeft,
+          startScrollTop: vp.scrollTop,
+          moved: false,
+        };
+      }
+    };
+
+    const onTouchMove = (e) => {
+      if (e.touches.length === 1 && gestureRef.current.mode === 'pan') {
+        const touch = e.touches[0];
+        const g = gestureRef.current;
+        const dx = touch.clientX - g.startX;
+        const dy = touch.clientY - g.startY;
+
+        if (!g.moved && Math.hypot(dx, dy) > TAP_SLOP_PX) {
+          g.moved = true;
+          suppressTapRef.current = true;
+          cancelPanelFit(true);
+          zoomTweenRef.current?.kill();
+          zoomTweenRef.current = null;
+          gsap.killTweensOf(vp);
+          lenisRef.current?.stop();
+        }
+
+        if (g.moved) {
+          e.preventDefault();
+          vp.scrollLeft = g.startScrollLeft - dx;
+          vp.scrollTop = g.startScrollTop - dy;
+        }
+      }
+    };
+
+    const onTouchEnd = (e) => {
+      if (gestureRef.current.mode === 'pinch' || e.touches.length > 0) return;
+
+      const wasMoved = gestureRef.current.mode === 'pan' && gestureRef.current.moved;
+      gestureRef.current = { mode: 'none', moved: false };
+
+      if (wasMoved) {
+        lenisRef.current?.start();
+        lenisRef.current?.resize();
+      } else if (!suppressTapRef.current && e.type === 'touchend' && e.changedTouches.length === 1) {
+        const touch = e.changedTouches[0];
+        const now = Date.now();
+        const dt = now - lastTapRef.current.time;
+        const dist = Math.hypot(
+          touch.clientX - lastTapRef.current.x,
+          touch.clientY - lastTapRef.current.y
+        );
+
+        if (dt > 0 && dt < 320 && dist < 34) {
+          e.preventDefault();
+          lastTapRef.current = { time: 0, x: 0, y: 0 };
+          handleDoubleTapRef.current?.(touch.clientX, touch.clientY);
+        } else {
+          lastTapRef.current = { time: now, x: touch.clientX, y: touch.clientY };
+        }
+      }
+    };
+
+    const onWheel = (e) => {
+      if (e.ctrlKey || e.metaKey) return;
+      if (e.shiftKey && Math.abs(e.deltaY) > 0) {
+        e.preventDefault();
+        cancelPanelFit(true);
+        gsap.to(vp, {
+          scrollLeft: vp.scrollLeft + e.deltaY * 1.4,
+          duration: 0.28,
+          ease: 'power2.out',
+          overwrite: 'auto',
+        });
+      } else if (Math.abs(e.deltaX) > 0) {
+        cancelPanelFit(true);
+        vp.scrollLeft += e.deltaX;
+      }
+    };
+
+    document.addEventListener('touchstart', onDocumentTouchStart, { passive: false, capture: true });
+    document.addEventListener('touchmove', onDocumentTouchMove, { passive: false, capture: true });
+    document.addEventListener('touchend', onDocumentTouchEnd, { passive: false, capture: true });
+    document.addEventListener('touchcancel', onDocumentTouchEnd, { passive: false, capture: true });
+    document.addEventListener('wheel', onDocumentWheel, { passive: false, capture: true });
+    document.addEventListener('gesturestart', onGestureBlock, { passive: false, capture: true });
+    document.addEventListener('gesturechange', onGestureBlock, { passive: false, capture: true });
+    document.addEventListener('gestureend', onGestureBlock, { passive: false, capture: true });
+
+    vp.addEventListener('touchstart', onTouchStart, { passive: false });
+    vp.addEventListener('touchmove', onTouchMove, { passive: false });
+    vp.addEventListener('touchend', onTouchEnd, { passive: false });
+    vp.addEventListener('touchcancel', onTouchEnd, { passive: false });
+    vp.addEventListener('wheel', onWheel, { passive: false });
+
+    return () => {
+      document.removeEventListener('touchstart', onDocumentTouchStart, true);
+      document.removeEventListener('touchmove', onDocumentTouchMove, true);
+      document.removeEventListener('touchend', onDocumentTouchEnd, true);
+      document.removeEventListener('touchcancel', onDocumentTouchEnd, true);
+      document.removeEventListener('wheel', onDocumentWheel, true);
+      document.removeEventListener('gesturestart', onGestureBlock, true);
+      document.removeEventListener('gesturechange', onGestureBlock, true);
+      document.removeEventListener('gestureend', onGestureBlock, true);
+
+      vp.removeEventListener('touchstart', onTouchStart);
+      vp.removeEventListener('touchmove', onTouchMove);
+      vp.removeEventListener('touchend', onTouchEnd);
+      vp.removeEventListener('touchcancel', onTouchEnd);
+      vp.removeEventListener('wheel', onWheel);
+      if (pinchRafRef.current !== null) {
+        cancelAnimationFrame(pinchRafRef.current);
+        pinchRafRef.current = null;
+      }
+      pendingPinchRef.current = null;
+      if (wheelTransitionTimerRef.current !== null) {
+        clearTimeout(wheelTransitionTimerRef.current);
+        wheelTransitionTimerRef.current = null;
+      }
+    };
+  }, [people.length, cancelPanelFit]);
+
   const handlePointerDown = (e) => {
+    if (e.pointerType === 'touch') return;
     if (e.target.closest('[data-node-btn="true"]')) return;
     const vp = viewportRef.current;
     if (!vp) return;
@@ -504,7 +898,7 @@ export function useTreeViewport({
   };
 
   const handlePointerMove = (e) => {
-    if (!dragging || !viewportRef.current) return;
+    if (e.pointerType === 'touch' || !dragging || !viewportRef.current) return;
     const dx = e.clientX - dragStartRef.current.x;
     const dy = e.clientY - dragStartRef.current.y;
     viewportRef.current.scrollLeft = dragStartRef.current.scrollLeft - dx;
@@ -518,53 +912,9 @@ export function useTreeViewport({
     handleDoubleTapAtClient(e.clientX, e.clientY);
   };
 
-  const handleTouchEnd = (e) => {
-    if (e.changedTouches.length !== 1) return;
-    const touch = e.changedTouches[0];
-    const now = Date.now();
-    const dt = now - lastTapRef.current.time;
-    const dist = Math.hypot(
-      touch.clientX - lastTapRef.current.x,
-      touch.clientY - lastTapRef.current.y
-    );
-
-    if (dt > 0 && dt < 320 && dist < 34) {
-      e.preventDefault();
-      lastTapRef.current = { time: 0, x: 0, y: 0 };
-      handleDoubleTapAtClient(touch.clientX, touch.clientY);
-    } else {
-      lastTapRef.current = { time: now, x: touch.clientX, y: touch.clientY };
-    }
-  };
-
-  const handleWheel = (e) => {
-    const vp = viewportRef.current;
-    if (!vp) return;
-    if (e.ctrlKey || e.metaKey) {
-      e.preventDefault();
-      cancelPanelFit(false);
-      const factor = e.deltaY < 0 ? 1.09 : 0.91;
-      const next = Math.min(MAX_SCALE, Math.max(MIN_SCALE, Number((currentScaleRef.current * factor).toFixed(2))));
-      currentScaleRef.current = next;
-      setScale(next);
-    } else if (e.shiftKey && Math.abs(e.deltaY) > 0) {
-      e.preventDefault();
-      cancelPanelFit(true);
-      gsap.to(vp, {
-        scrollLeft: vp.scrollLeft + e.deltaY * 1.4,
-        duration: 0.28,
-        ease: 'power2.out',
-        overwrite: 'auto',
-      });
-    } else if (Math.abs(e.deltaX) > 0) {
-      cancelPanelFit(true);
-      vp.scrollLeft += e.deltaX;
-    }
-  };
-
   const adjustZoom = (delta) => {
     cancelPanelFit(false);
-    const next = Math.min(MAX_SCALE, Math.max(MIN_SCALE, Number((currentScaleRef.current + delta).toFixed(2))));
+    const next = Number(clampScale(currentScaleRef.current + delta).toFixed(2));
     currentScaleRef.current = next;
     setScale(next);
   };
@@ -585,7 +935,5 @@ export function useTreeViewport({
     handlePointerMove,
     handlePointerUp,
     handleDoubleClick,
-    handleTouchEnd,
-    handleWheel,
   };
 }

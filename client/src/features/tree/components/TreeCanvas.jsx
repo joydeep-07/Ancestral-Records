@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPeopleMap } from '../../../utils/index.js';
 import { buildTreeLayout } from '../utils/treeLayout.js';
 import { useTreeFiltering } from '../hooks/useTreeFiltering.js';
@@ -27,6 +27,35 @@ function TreeCanvas({
   const [branch, setBranch] = useState('all');
   const [query, setQuery] = useState('');
   const [hoveredId, setHoveredId] = useState(null);
+  const hoverLeaveTimerRef = useRef(null);
+
+  const clearHoverLeaveTimer = useCallback(() => {
+    if (hoverLeaveTimerRef.current !== null) {
+      clearTimeout(hoverLeaveTimerRef.current);
+      hoverLeaveTimerRef.current = null;
+    }
+  }, []);
+
+  const handleNodeHoverStart = useCallback(
+    (id) => {
+      clearHoverLeaveTimer();
+      setHoveredId(id);
+    },
+    [clearHoverLeaveTimer]
+  );
+
+  const handleNodeHoverEnd = useCallback(
+    (id) => {
+      clearHoverLeaveTimer();
+      hoverLeaveTimerRef.current = setTimeout(() => {
+        hoverLeaveTimerRef.current = null;
+        setHoveredId((curr) => (curr === id ? null : curr));
+      }, 120);
+    },
+    [clearHoverLeaveTimer]
+  );
+
+  useEffect(() => clearHoverLeaveTimer, [clearHoverLeaveTimer]);
 
   const peopleMap = useMemo(() => createPeopleMap(people), [people]);
 
@@ -87,8 +116,6 @@ function TreeCanvas({
     handlePointerMove,
     handlePointerUp,
     handleDoubleClick,
-    handleTouchEnd,
-    handleWheel,
   } = useTreeViewport({
     people,
     peopleMap,
@@ -108,6 +135,7 @@ function TreeCanvas({
   const handleNodeClick = useCallback(
     (person) => {
       const pid = String(person._id);
+      clearHoverLeaveTimer();
       setHoveredId(null);
       setFocusedCluster(null);
 
@@ -118,7 +146,7 @@ function TreeCanvas({
         onSetRoot(pid);
       }
     },
-    [layout.activeRootId, onSetRoot, onSelectPerson, setFocusedCluster]
+    [layout.activeRootId, onSetRoot, onSelectPerson, setFocusedCluster, clearHoverLeaveTimer]
   );
 
   const hoveredNode = useMemo(
@@ -134,7 +162,10 @@ function TreeCanvas({
   const scaledHeight = Math.ceil(layout.height * scale);
 
   return (
-    <div className="flex flex-col h-[calc(100vh-3.5rem)] md:h-screen mindmap-canvas-bg relative overflow-hidden">
+    <div
+      style={{ touchAction: 'none', overscrollBehavior: 'none' }}
+      className="flex flex-col h-[calc(100vh-3.5rem)] md:h-screen mindmap-canvas-bg relative overflow-hidden"
+    >
       <TreeToolbar
         query={query}
         setQuery={setQuery}
@@ -164,9 +195,7 @@ function TreeCanvas({
         onPointerUp={handlePointerUp}
         onPointerLeave={handlePointerUp}
         onDoubleClick={handleDoubleClick}
-        onTouchEnd={handleTouchEnd}
-        onWheel={handleWheel}
-        style={{ touchAction: 'pan-x pan-y' }}
+        style={{ touchAction: 'none', overscrollBehavior: 'contain' }}
         className={`flex-1 relative overflow-auto select-none mindmap-scroll ${
           dragging ? 'cursor-grabbing' : 'cursor-grab'
         }`}
@@ -223,7 +252,8 @@ function TreeCanvas({
                 focusedCluster={focusedCluster}
                 relationshipById={relationshipById}
                 unitMatchesFilter={unitMatchesFilter}
-                setHoveredId={setHoveredId}
+                onNodeHoverStart={handleNodeHoverStart}
+                onNodeHoverEnd={handleNodeHoverEnd}
                 onNodeClick={handleNodeClick}
               />
             ))}

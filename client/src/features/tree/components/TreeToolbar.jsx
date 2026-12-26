@@ -29,7 +29,7 @@ export default function TreeToolbar({
           onChange={setQuery}
           onClear={() => setQuery('')}
           placeholder="Search name, village, relation…"
-          containerClassName="bg-[var(--bg-glass)] backdrop-blur-md rounded-sm border border-[var(--border-primary)] focus-within:border-[var(--input-focus-border)] transition"
+          containerClassName="hidden sm:block bg-[var(--bg-glass)] backdrop-blur-md rounded-sm border border-[var(--border-primary)] focus-within:border-[var(--input-focus-border)] transition"
           iconClassName="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2"
           inputClassName="pl-8 pr-7 py-1.5 text-[11.5px] bg-transparent text-[var(--text-primary)] placeholder-[var(--input-placeholder)] focus:outline-none w-48 sm:w-56"
           clearIconClassName="w-3 h-3"

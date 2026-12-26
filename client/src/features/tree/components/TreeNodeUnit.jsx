@@ -12,7 +12,8 @@ function TreeNodeUnit({
   focusedCluster,
   relationshipById,
   unitMatchesFilter,
-  setHoveredId,
+  onNodeHoverStart,
+  onNodeHoverEnd,
   onNodeClick,
 }) {
   const inHoverLineage = !highlightedLineage || highlightedLineage.unitIds.has(unit.id);
@@ -62,10 +63,10 @@ function TreeNodeUnit({
             <button
               type="button"
               data-node-btn="true"
-              onMouseEnter={() => setHoveredId(ml.id)}
-              onMouseLeave={() => setHoveredId((curr) => (curr === ml.id ? null : curr))}
-              onFocus={() => setHoveredId(ml.id)}
-              onBlur={() => setHoveredId((curr) => (curr === ml.id ? null : curr))}
+              onMouseEnter={() => onNodeHoverStart(ml.id)}
+              onMouseLeave={() => onNodeHoverEnd(ml.id)}
+              onFocus={() => onNodeHoverStart(ml.id)}
+              onBlur={() => onNodeHoverEnd(ml.id)}
               onClick={() => onNodeClick(p)}
               style={{
                 position: 'absolute',
