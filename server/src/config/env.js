@@ -50,6 +50,9 @@ const smtpFrom =
       ? `Ancestral Records <${smtpUser}>`
       : 'Ancestral Records <no-reply@example.com>';
 
+const googleClientId = stripSurroundingQuotes(process.env.GOOGLE_CLIENT_ID);
+const googleClientSecret = stripSurroundingQuotes(process.env.GOOGLE_CLIENT_SECRET);
+
 export const env = {
   nodeEnv,
   isProd,
@@ -58,6 +61,8 @@ export const env = {
   jwtSecret,
   clientUrl: allowedOrigins[0] || (isProd ? '' : 'http://localhost:5173'),
   allowedOrigins,
+  googleClientId,
+  googleClientSecret,
   smtp: {
     host: smtpHost,
     port: smtpPort,
@@ -68,6 +73,14 @@ export const env = {
     from: smtpFrom,
   },
 };
+
+export function hasGoogleAuthConfig() {
+  return Boolean(
+    env.googleClientId &&
+      !env.googleClientId.includes('your_google_client_id') &&
+      env.googleClientId.endsWith('.apps.googleusercontent.com')
+  );
+}
 
 export function isOriginAllowed(origin) {
   if (!origin) return true;

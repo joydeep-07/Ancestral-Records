@@ -1,68 +1,46 @@
-import { useEffect, useRef, useState } from 'react';
-import { TreePine } from 'lucide-react';
-import { OTP_LENGTH } from '../../../constants/index.js';
+import { useEffect, useState } from 'react';
+import { FcGoogle } from 'react-icons/fc';
 import { authService } from '../../../services/index.js';
+import AlertBanner from '../../../components/common/AlertBanner.jsx';
+import Loading from '../../../components/common/Loading.jsx';
 import ThemeToggle from '../../../components/common/ThemeToggle.jsx';
-import { useCountdown } from '../hooks/useCountdown.js';
-import OtpEmailStep from './OtpEmailStep.jsx';
-import OtpCodeStep from './OtpCodeStep.jsx';
+import GoogleSignInButton, {
+  ENV_GOOGLE_CLIENT_ID,
+  isValidGoogleClientId,
+} from './GoogleSignInButton.jsx';
 
 export default function OtpLoginView({ onVerified }) {
-  const [step, setStep] = useState('email'); // 'email' | 'code'
-  const [email, setEmail] = useState('');
-  const [digits, setDigits] = useState(Array(OTP_LENGTH).fill(''));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [info, setInfo] = useState('');
-  const [cooldown, setCooldown] = useCountdown(0);
-  const [expiry, setExpiry] = useCountdown(0);
-  const inputRefs = useRef([]);
+  const [googleClientId, setGoogleClientId] = useState(ENV_GOOGLE_CLIENT_ID);
+  const [checkingConfig, setCheckingConfig] = useState(!ENV_GOOGLE_CLIENT_ID);
 
   useEffect(() => {
-    if (step === 'code') {
-      inputRefs.current[0]?.focus();
-    }
-  }, [step]);
+    if (ENV_GOOGLE_CLIENT_ID) return undefined;
+    let active = true;
+    authService
+      .getConfig()
+      .then((cfg) => {
+        if (active && cfg?.googleEnabled && isValidGoogleClientId(cfg.googleClientId)) {
+          setGoogleClientId(cfg.googleClientId);
+        }
+      })
+      .catch(() => {
+        // Leave unconfigured so clicking the button explains how to finish setup
+      })
+      .finally(() => {
+        if (active) setCheckingConfig(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
-  async function handleRequestOtp(e) {
-    if (e) e.preventDefault();
-    const cleaned = email.trim().toLowerCase();
-    if (!cleaned || !cleaned.includes('@')) {
-      setError('Please enter a valid email address.');
-      return;
-    }
-
-    setBusy(true);
-    setError('');
-    setInfo('');
-    try {
-      const data = await authService.requestOtp(cleaned);
-      setEmail(cleaned);
-      setDigits(Array(OTP_LENGTH).fill(''));
-      setStep('code');
-      setCooldown(data.cooldownSeconds || 45);
-      setExpiry(data.expiresInSeconds || 600);
-      setInfo(data.message || 'Verification code sent.');
-    } catch (err) {
-      if (err.data?.retryAfterSeconds) {
-        setCooldown(err.data.retryAfterSeconds);
-      }
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function submitCode(codeOverride) {
-    const code = codeOverride ?? digits.join('');
-    if (!/^\d{6}$/.test(code)) {
-      setError('Please enter all 6 digits of your verification code.');
-      return;
-    }
+  async function handleGoogleCredential(credential) {
     setBusy(true);
     setError('');
     try {
-      const data = await authService.verifyOtp(email, code);
+      const data = await authService.signInWithGoogle(credential);
       onVerified(data.user);
     } catch (err) {
       setError(err.message);
@@ -71,65 +49,10 @@ export default function OtpLoginView({ onVerified }) {
     }
   }
 
-  function handleDigitChange(index, rawValue) {
-    const onlyDigits = rawValue.replace(/\D/g, '');
-    if (!onlyDigits) {
-      const next = [...digits];
-      next[index] = '';
-      setDigits(next);
-      return;
-    }
-
-    // Handle paste / multi-character entry into a single box
-    if (onlyDigits.length > 1) {
-      const next = Array(OTP_LENGTH).fill('');
-      for (let i = 0; i < Math.min(onlyDigits.length, OTP_LENGTH); i++) {
-        next[i] = onlyDigits[i];
-      }
-      setDigits(next);
-      const focusIdx = Math.min(onlyDigits.length, OTP_LENGTH - 1);
-      inputRefs.current[focusIdx]?.focus();
-      if (onlyDigits.length >= OTP_LENGTH) {
-        submitCode(next.join(''));
-      }
-      return;
-    }
-
-    const next = [...digits];
-    next[index] = onlyDigits;
-    setDigits(next);
-    setError('');
-    if (index < OTP_LENGTH - 1) {
-      inputRefs.current[index + 1]?.focus();
-    } else if (next.every((d) => d !== '')) {
-      submitCode(next.join(''));
-    }
-  }
-
-  function handleKeyDown(index, e) {
-    if (e.key === 'Backspace' && !digits[index] && index > 0) {
-      inputRefs.current[index - 1]?.focus();
-    } else if (e.key === 'ArrowLeft' && index > 0) {
-      inputRefs.current[index - 1]?.focus();
-    } else if (e.key === 'ArrowRight' && index < OTP_LENGTH - 1) {
-      inputRefs.current[index + 1]?.focus();
-    }
-  }
-
-  function handlePaste(e) {
-    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, OTP_LENGTH);
-    if (!pasted) return;
-    e.preventDefault();
-    const next = Array(OTP_LENGTH).fill('');
-    for (let i = 0; i < pasted.length; i++) {
-      next[i] = pasted[i];
-    }
-    setDigits(next);
-    const focusIdx = Math.min(pasted.length, OTP_LENGTH - 1);
-    inputRefs.current[focusIdx]?.focus();
-    if (pasted.length === OTP_LENGTH) {
-      submitCode(next.join(''));
-    }
+  function handleUnconfiguredClick() {
+    setError(
+      'Google Sign-In is not configured yet. Add GOOGLE_CLIENT_ID to server/.env or VITE_GOOGLE_CLIENT_ID to client/.env.local, then restart.'
+    );
   }
 
   return (
@@ -137,52 +60,62 @@ export default function OtpLoginView({ onVerified }) {
       <div className="absolute top-4 right-4">
         <ThemeToggle />
       </div>
-      <div className="w-full max-w-2xl animate-fade-slide">
+      <div className="w-full max-w-md animate-fade-slide">
         <div className="text-center mb-8">
-         
           <h1 className="text-3xl font-semibold text-[var(--text-primary)] tracking-tight">
-           Ancestral Records
+            Ancestral Records
           </h1>
           <p className="text-xs text-[var(--text-secondary)] mt-2 mx-auto leading-relaxed">
-            A living, private archive of your lineage. Passwordless sign-in via your email.
+            A living, private archive of your lineage. Sign in with your Google account.
           </p>
         </div>
 
-        <div className="mindmap-card p-6 sm:p-8">
-          {step === 'email' ? (
-            <OtpEmailStep
-              email={email}
-              setEmail={setEmail}
-              busy={busy}
-              error={error}
-              onSubmit={handleRequestOtp}
+        <div className="mindmap-card p-6 sm:p-8 space-y-5">
+          <div>
+            <h2 className="text-lg font-semibold text-[var(--text-primary)] tracking-tight">
+              Sign in with Google
+            </h2>
+            <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed">
+              Continue with an authorized family Google account to access the archive.
+            </p>
+          </div>
+
+          {googleClientId ? (
+            <GoogleSignInButton
+              clientId={googleClientId}
+              disabled={busy}
+              onCredential={handleGoogleCredential}
+              onError={(message) => setError(message)}
             />
           ) : (
-            <OtpCodeStep
-              email={email}
-              digits={digits}
-              inputRefs={inputRefs}
-              info={info}
-              error={error}
-              busy={busy}
-              expiry={expiry}
-              cooldown={cooldown}
-              onChangeEmail={() => {
-                setStep('email');
-                setError('');
-                setInfo('');
-              }}
-              onDigitChange={handleDigitChange}
-              onKeyDown={handleKeyDown}
-              onPaste={handlePaste}
-              onResend={() => handleRequestOtp()}
-              onVerify={() => submitCode()}
-            />
+            <button
+              type="button"
+              disabled={busy || checkingConfig}
+              onClick={handleUnconfiguredClick}
+              className="w-full mindmap-root-pill inline-flex items-center justify-center gap-2.5 text-[var(--text-primary)] font-medium text-sm py-2.5 px-4 hover:bg-[var(--pill-hover-bg)] disabled:opacity-60 transition cursor-pointer"
+            >
+              {checkingConfig ? (
+                <Loading variant="button" label="Checking sign-in…" />
+              ) : (
+                <>
+                  <FcGoogle className="w-5 h-5 shrink-0" aria-hidden="true" />
+                  <span>Continue with Google</span>
+                </>
+              )}
+            </button>
           )}
+
+          {busy && (
+            <div className="flex justify-center pt-1">
+              <Loading variant="button" label="Signing in…" />
+            </div>
+          )}
+
+          <AlertBanner variant="error">{error}</AlertBanner>
         </div>
 
         <p className="text-center text-[11px] text-[var(--text-muted)] mt-6">
-          No passwords stored. OTP codes are hashed and auto-cleaned after 10 minutes.
+          Access is restricted to authorized family Google accounts. No passwords are stored.
         </p>
       </div>
     </div>

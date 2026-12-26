@@ -1,6 +1,17 @@
 import { apiRequest, clearAuthToken, setAuthToken } from './apiClient.js';
 
 export const authService = {
+  getConfig: () => apiRequest('/api/auth/config'),
+  signInWithGoogle: async (credential) => {
+    const data = await apiRequest('/api/auth/google', {
+      method: 'POST',
+      body: JSON.stringify({ credential }),
+    });
+    if (data?.token) {
+      setAuthToken(data.token);
+    }
+    return data;
+  },
   requestOtp: (email) =>
     apiRequest('/api/auth/request-otp', {
       method: 'POST',

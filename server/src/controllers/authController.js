@@ -16,6 +16,8 @@ import {
 } from '../utils/auth.js';
 import { VALID_GENDERS } from '../constants/index.js';
 import { sendOtpEmail } from '../services/mailService.js';
+import { verifyGoogleIdToken } from '../services/googleAuthService.js';
+import { env, hasGoogleAuthConfig } from '../config/env.js';
 import {
   autoLinkUserToPerson,
   createOnboardingParents,
@@ -24,6 +26,59 @@ import {
   recordOtpRequest,
 } from '../services/authService.js';
 import { emitPeopleUpsert } from '../socket/index.js';
+
+export function getAuthConfig(_req, res) {
+  const enabled = hasGoogleAuthConfig();
+  return res.json({
+    googleEnabled: enabled,
+    googleClientId: enabled ? env.googleClientId : '',
+  });
+}
+
+export async function googleSignIn(req, res, next) {
+  try {
+    const idToken = req.body?.credential || req.body?.idToken;
+    const identity = await verifyGoogleIdToken(idToken);
+    const { email } = identity;
+
+    let user = await User.findOne({ email });
+    const invitedPerson = user ? null : await Person.findOne({ linkedEmail: email });
+
+    if (!user) {
+      const userCount = await User.countDocuments();
+      if (!invitedPerson && userCount > 0) {
+        return res.status(403).json({
+          error:
+            'This Google account is not authorized to access this family archive. Please ask a family admin to link or invite your email.',
+        });
+      }
+
+      user = await User.create({
+        email,
+        personId: invitedPerson ? invitedPerson._id : null,
+        role: userCount === 0 ? 'admin' : 'member',
+        lastLoginAt: new Date(),
+      });
+    } else {
+      user.lastLoginAt = new Date();
+      await user.save();
+    }
+
+    // Auto-link if a family member record matches this verified email
+    const linkedPerson = await autoLinkUserToPerson(user);
+
+    const token = signSessionToken(user);
+    setAuthCookie(res, token);
+
+    return res.json({
+      ok: true,
+      token,
+      user: formatUserPayload(user, linkedPerson),
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
 
 export async function requestOtp(req, res, next) {
   try {
