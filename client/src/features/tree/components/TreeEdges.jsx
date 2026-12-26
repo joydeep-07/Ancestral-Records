@@ -1,4 +1,32 @@
 import { memo } from 'react';
+import { motion } from 'framer-motion';
+
+const EDGE_REFLOW_SPRING = {
+  type: 'spring',
+  stiffness: 440,
+  damping: 34,
+  mass: 0.7,
+};
+
+function computeEdgePath(edge, unitOffsetsY) {
+  if (!unitOffsetsY || edge.sx == null || edge.sy == null || edge.tx == null || edge.ty == null) {
+    return edge.d;
+  }
+  const fromOffset = unitOffsetsY.get(edge.fromUnitId) || 0;
+  const toOffset = unitOffsetsY.get(edge.toUnitId) || 0;
+  if (fromOffset === 0 && toOffset === 0) return edge.d;
+
+  const sy = edge.sy + fromOffset;
+  const ty = edge.ty + toOffset;
+
+  if (edge.type === 'parent') {
+    const dx = Math.max(24, edge.tx - edge.sx);
+    return `M ${edge.sx} ${sy} C ${edge.sx + dx * 0.5} ${sy}, ${edge.tx - dx * 0.5} ${ty}, ${edge.tx} ${ty}`;
+  }
+
+  const midX = (edge.sx + edge.tx) / 2;
+  return `M ${edge.sx} ${sy} C ${midX} ${sy}, ${midX} ${ty}, ${edge.tx} ${ty}`;
+}
 
 function TreeEdges({
   width,
@@ -11,6 +39,9 @@ function TreeEdges({
   hoveredId,
   matchesFilter,
   unitMatchesFilterDeep,
+  unitOffsetsY = null,
+  isReordering = false,
+  draggedSubtreeIds = null,
 }) {
   return (
     <svg
@@ -48,11 +79,25 @@ function TreeEdges({
             else if (highlightedLineage && !inHoverLineage) opacity = 0.1;
             else if (isHighlighted) opacity = 0.96;
 
+            const pathD = computeEdgePath(edge, unitOffsetsY);
+            const isDraggedEdge = Boolean(
+              draggedSubtreeIds &&
+                (draggedSubtreeIds.has(edge.toUnitId) ||
+                  draggedSubtreeIds.has(edge.fromUnitId))
+            );
+            const pathTransition = isDraggedEdge
+              ? { duration: 0 }
+              : isReordering
+                ? EDGE_REFLOW_SPRING
+                : { duration: 0 };
+
             return (
-              <path
+              <motion.path
                 key={edge.id}
                 data-anim="bezier-solid"
-                d={edge.d}
+                initial={false}
+                animate={{ d: pathD }}
+                transition={{ d: pathTransition }}
                 fill="none"
                 stroke={
                   isHighlighted ? 'var(--curve-stroke-active)' : 'var(--curve-stroke)'
@@ -83,10 +128,24 @@ function TreeEdges({
               !focusedCluster ||
               edge.branchIds?.some((id) => focusedCluster.ids.has(id));
 
+            const pathD = computeEdgePath(edge, unitOffsetsY);
+            const isDraggedEdge = Boolean(
+              draggedSubtreeIds &&
+                (draggedSubtreeIds.has(edge.toUnitId) ||
+                  draggedSubtreeIds.has(edge.fromUnitId))
+            );
+            const pathTransition = isDraggedEdge
+              ? { duration: 0 }
+              : isReordering
+                ? EDGE_REFLOW_SPRING
+                : { duration: 0 };
+
             return (
-              <path
+              <motion.path
                 key={edge.id}
-                d={edge.d}
+                initial={false}
+                animate={{ d: pathD }}
+                transition={{ d: pathTransition }}
                 fill="none"
                 stroke={
                   isHoveredEdge ? 'var(--curve-spouse-active)' : 'var(--curve-spouse)'

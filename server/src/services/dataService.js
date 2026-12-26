@@ -16,6 +16,7 @@ function serializePersonForAdminExport(doc) {
     gender: doc.gender,
     status: doc.status,
     generationHint: doc.generationHint,
+    sort_order: Number.isFinite(Number(doc.sort_order)) ? Number(doc.sort_order) : 0,
     parentIds: (doc.parentIds || []).map(String),
     spouseIds: (doc.spouseIds || []).map(String),
     linkedEmail: doc.linkedEmail || null,
@@ -34,7 +35,7 @@ function serializePersonForAdminExport(doc) {
 
 export async function buildExportPayload(user) {
   const [peopleDocs, checklistDocs] = await Promise.all([
-    Person.find().sort({ generationHint: 1, fullName: 1 }).lean(),
+    Person.find().sort({ generationHint: 1, sort_order: 1, fullName: 1 }).lean(),
     Checklist.find().sort({ createdAt: 1 }).lean(),
   ]);
 
@@ -91,6 +92,7 @@ export async function importArchiveData({ rawPeople, rawChecklists, replaceExist
         gender: safeGender,
         status: safeStatus,
         generationHint: Number.isFinite(Number(raw.generationHint)) ? Number(raw.generationHint) : 0,
+        sort_order: Number.isFinite(Number(raw.sort_order)) ? Math.trunc(Number(raw.sort_order)) : 0,
         parentIds: [],
         spouseIds: [],
         linkedEmail: email,

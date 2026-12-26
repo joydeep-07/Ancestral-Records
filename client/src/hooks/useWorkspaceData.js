@@ -32,6 +32,8 @@ function sortPeople(list) {
   return list.sort((a, b) => {
     const genDiff = (a.generationHint ?? 0) - (b.generationHint ?? 0);
     if (genDiff !== 0) return genDiff;
+    const soDiff = (a.sort_order ?? 0) - (b.sort_order ?? 0);
+    if (soDiff !== 0) return soDiff;
     return (a.fullName || '').localeCompare(b.fullName || '');
   });
 }
@@ -65,6 +67,7 @@ function mergePeopleList(prevList, incomingList) {
     } else if (!areRecordsEqual(existing, incoming)) {
       if (
         (existing.generationHint ?? 0) !== (incoming.generationHint ?? 0) ||
+        (existing.sort_order ?? 0) !== (incoming.sort_order ?? 0) ||
         existing.fullName !== incoming.fullName
       ) {
         needsSort = true;
@@ -159,6 +162,25 @@ export function useWorkspaceData(showToast) {
     setPeople((prev) => mergePeopleList(prev, incomingList));
   }, []);
 
+  const applySiblingOrder = useCallback((orderItems) => {
+    if (!Array.isArray(orderItems) || orderItems.length === 0) return;
+    const nextById = new Map(
+      orderItems.map((item) => [String(item.id), Number(item.sort_order)])
+    );
+    setPeople((prev) => {
+      let changed = false;
+      const next = prev.map((person) => {
+        const pid = String(person._id);
+        if (!nextById.has(pid)) return person;
+        const nextOrder = nextById.get(pid);
+        if ((person.sort_order ?? 0) === nextOrder) return person;
+        changed = true;
+        return { ...person, sort_order: nextOrder };
+      });
+      return changed ? sortPeople(next) : prev;
+    });
+  }, []);
+
   const removePerson = useCallback((deletedId, updatedPeople = []) => {
     if (!deletedId) return;
     const idStr = String(deletedId);
@@ -233,6 +255,7 @@ export function useWorkspaceData(showToast) {
     dataLoading,
     loadWorkspaceData,
     upsertPeople,
+    applySiblingOrder,
     removePerson,
     upsertChecklist,
     removeChecklist,

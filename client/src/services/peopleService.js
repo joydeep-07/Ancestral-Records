@@ -12,6 +12,11 @@ export const peopleService = {
       method: 'PATCH',
       body: JSON.stringify(payload),
     }),
+  reorderSiblings: (items) =>
+    apiRequest('/api/people/reorder', {
+      method: 'PATCH',
+      body: JSON.stringify({ items }),
+    }),
   deletePerson: (id) =>
     apiRequest(`/api/people/${id}`, {
       method: 'DELETE',

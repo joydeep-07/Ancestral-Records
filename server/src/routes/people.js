@@ -5,6 +5,7 @@ import {
   deletePerson,
   invitePersonEmail,
   listPeople,
+  reorderPeople,
   updatePerson,
 } from '../controllers/peopleController.js';
 
@@ -13,6 +14,7 @@ router.use(requireAuth);
 
 router.get('/', listPeople);
 router.post('/', createPerson);
+router.patch('/reorder', reorderPeople);
 router.patch('/:id', updatePerson);
 router.delete('/:id', deletePerson);
 router.post('/:id/invite-email', invitePersonEmail);

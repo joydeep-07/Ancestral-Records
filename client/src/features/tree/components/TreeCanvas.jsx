@@ -4,6 +4,7 @@ import { buildTreeLayout } from '../utils/treeLayout.js';
 import { useTreeFiltering } from '../hooks/useTreeFiltering.js';
 import { useTreeViewport } from '../hooks/useTreeViewport.js';
 import { useTreeAnimations } from '../hooks/useTreeAnimations.js';
+import { useSiblingReorder } from '../hooks/useSiblingReorder.js';
 import TreeToolbar from './TreeToolbar.jsx';
 import TreeFocusBanner from './TreeFocusBanner.jsx';
 import TreeEdges from './TreeEdges.jsx';
@@ -23,6 +24,7 @@ function TreeCanvas({
   onSetRoot,
   onSelectPerson,
   onQuickAdd,
+  onReorderSiblings,
 }) {
   const [branch, setBranch] = useState('all');
   const [query, setQuery] = useState('');
@@ -124,6 +126,26 @@ function TreeCanvas({
     onSetRoot,
     leftSidebarOpen,
     rightSidebarOpen,
+  });
+
+  const clearHoverImmediately = useCallback(() => {
+    clearHoverLeaveTimer();
+    setHoveredId(null);
+  }, [clearHoverLeaveTimer]);
+
+  const {
+    reorderableUnitIds,
+    isReordering,
+    draggedUnitId,
+    draggedSubtreeIds,
+    unitOffsetsY,
+    handleReorderPointerDown,
+  } = useSiblingReorder({
+    layout,
+    scale,
+    peopleMap,
+    onCommitOrder: onReorderSiblings,
+    onHoverClear: clearHoverImmediately,
   });
 
   useTreeAnimations({
@@ -237,6 +259,9 @@ function TreeCanvas({
               hoveredId={hoveredId}
               matchesFilter={matchesFilter}
               unitMatchesFilterDeep={unitMatchesFilterDeep}
+              unitOffsetsY={unitOffsetsY}
+              isReordering={isReordering}
+              draggedSubtreeIds={draggedSubtreeIds}
             />
 
             {layout.units.map((unit) => (
@@ -252,6 +277,12 @@ function TreeCanvas({
                 focusedCluster={focusedCluster}
                 relationshipById={relationshipById}
                 unitMatchesFilter={unitMatchesFilter}
+                canReorder={reorderableUnitIds.has(unit.id)}
+                isReordering={isReordering}
+                isDragging={draggedUnitId === unit.id}
+                isInDraggedSubtree={Boolean(draggedSubtreeIds?.has(unit.id))}
+                dragOffsetY={unitOffsetsY?.get(unit.id) || 0}
+                onReorderPointerDown={handleReorderPointerDown}
                 onNodeHoverStart={handleNodeHoverStart}
                 onNodeHoverEnd={handleNodeHoverEnd}
                 onNodeClick={handleNodeClick}

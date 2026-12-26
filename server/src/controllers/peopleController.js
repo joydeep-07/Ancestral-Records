@@ -27,7 +27,9 @@ import {
 
 export async function listPeople(req, res, next) {
   try {
-    const docs = await Person.find().sort({ generationHint: 1, fullName: 1 }).lean();
+    const docs = await Person.find()
+      .sort({ generationHint: 1, sort_order: 1, fullName: 1 })
+      .lean();
     const people = docs.map((doc) => serializePersonForUser(doc, req.user));
     return res.json({ people });
   } catch (err) {
@@ -205,6 +207,10 @@ export async function updatePerson(req, res, next) {
 
     if (req.body?.generationHint !== undefined && Number.isFinite(Number(req.body.generationHint))) {
       person.generationHint = Number(req.body.generationHint);
+    }
+
+    if (req.body?.sort_order !== undefined && Number.isFinite(Number(req.body.sort_order))) {
+      person.sort_order = Math.trunc(Number(req.body.sort_order));
     }
 
     if (req.body?.sources !== undefined) {
@@ -431,6 +437,93 @@ export async function invitePersonEmail(req, res, next) {
       person: serializePersonForUser(person, req.user),
       emailDelivered,
       message,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function reorderPeople(req, res, next) {
+  try {
+    const rawItems = req.body?.items;
+    if (!Array.isArray(rawItems) || rawItems.length < 2) {
+      return res.status(400).json({ error: 'Provide at least two siblings to reorder.' });
+    }
+
+    const seenIds = new Set();
+    const normalizedItems = [];
+    for (const entry of rawItems) {
+      const id = String(entry?.id || '').trim();
+      const sortOrder = Number(entry?.sort_order);
+      if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(400).json({ error: 'Invalid person ID in reorder request.' });
+      }
+      if (!Number.isInteger(sortOrder)) {
+        return res.status(400).json({ error: 'Each sort_order must be an integer.' });
+      }
+      if (seenIds.has(id)) {
+        return res.status(400).json({ error: 'Duplicate person ID in reorder request.' });
+      }
+      seenIds.add(id);
+      normalizedItems.push({ id, sort_order: sortOrder });
+    }
+
+    const docs = await Person.find({
+      _id: { $in: normalizedItems.map((i) => i.id) },
+    });
+
+    if (docs.length !== normalizedItems.length) {
+      return res.status(404).json({ error: 'One or more sibling records were not found.' });
+    }
+
+    const parentKeyOf = (doc) =>
+      (doc.parentIds || [])
+        .map(String)
+        .filter(Boolean)
+        .sort()
+        .join('|');
+
+    const expectedParentKey = parentKeyOf(docs[0]);
+    if (!expectedParentKey) {
+      return res.status(400).json({ error: 'Only siblings sharing parents can be reordered.' });
+    }
+
+    for (const doc of docs) {
+      if (parentKeyOf(doc) !== expectedParentKey) {
+        return res
+          .status(400)
+          .json({ error: 'Siblings can only be reordered within the same parent group.' });
+      }
+    }
+
+    for (const doc of docs) {
+      if (!(await canEditPerson(req.user, doc))) {
+        return res.status(403).json({
+          error: 'You do not have permission to reorder this sibling group.',
+        });
+      }
+    }
+
+    const bulkOps = normalizedItems.map(({ id, sort_order }) => ({
+      updateOne: {
+        filter: { _id: id },
+        update: { $set: { sort_order } },
+      },
+    }));
+
+    await Person.bulkWrite(bulkOps);
+
+    const updatedDocs = await Person.find({
+      _id: { $in: normalizedItems.map((i) => i.id) },
+    })
+      .sort({ sort_order: 1, fullName: 1 })
+      .lean();
+
+    emitPeopleUpsert(updatedDocs);
+
+    return res.json({
+      ok: true,
+      people: updatedDocs.map((doc) => serializePersonForUser(doc, req.user)),
     });
   } catch (err) {
     return next(err);

@@ -128,6 +128,7 @@ export function measureAndAssignCoords(roots, map) {
   // Assign X & Y coordinates top-down; center each parent vertically over its children
   const assignCoords = (unit, topY) => {
     unit.x = colX.get(unit.depth) ?? PADDING_X;
+    unit.subtreeTop = topY;
 
     if (unit.children.length === 0) {
       unit.centerY = topY + unit.subtreeHeight / 2;
@@ -207,6 +208,10 @@ export function buildEdges({ people, allUnits, unitByMember, parentsOf, spouseMa
         fromIds: unit.members,
         toIds: cu.members,
         branchIds: [...unit.members, ...cu.members],
+        sx,
+        sy,
+        tx,
+        ty,
         d: `M ${sx} ${sy} C ${c1x} ${sy}, ${c2x} ${ty}, ${tx} ${ty}`,
       });
     }
@@ -243,6 +248,11 @@ export function buildEdges({ people, allUnits, unitByMember, parentsOf, spouseMa
         fromIds: parentUnit.members,
         toIds: childUnit.members,
         branchIds: [...parentUnit.members, ...childUnit.members],
+        isForward,
+        sx,
+        sy,
+        tx,
+        ty,
         d: `M ${sx} ${sy} C ${midX} ${sy}, ${midX} ${ty}, ${tx} ${ty}`,
       });
     }

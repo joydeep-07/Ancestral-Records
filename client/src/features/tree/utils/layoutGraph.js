@@ -46,6 +46,16 @@ export function createHierarchy({
 }) {
   const nameOf = (id) => String(map.get(id)?.fullName || '').toLowerCase();
 
+  const sortOrderOf = (id) => {
+    const val = Number(map.get(id)?.sort_order);
+    return Number.isFinite(val) ? val : 0;
+  };
+
+  const siblingGroupKeyOf = (id) => {
+    const parents = (parentsOf.get(id) || []).slice().sort();
+    return parents.length > 0 ? parents.join('|') : null;
+  };
+
   const orderPair = (a, b) => {
     const ga = map.get(a)?.gender;
     const gb = map.get(b)?.gender;
@@ -133,7 +143,7 @@ export function createHierarchy({
       }
     }
 
-    // Sort children: shared first, then birth year, then name
+    // Sort children: shared parents first, then persisted sort_order ASC, then birth year, then name
     const sortedChildIds = [...rawChildren].sort((a, b) => {
       const aParents = parentsOf.get(a) || [];
       const bParents = parentsOf.get(b) || [];
@@ -142,6 +152,9 @@ export function createHierarchy({
       const bShared =
         members.length >= 2 && members.slice(0, 2).every((m) => bParents.includes(m)) ? 0 : 1;
       if (aShared !== bShared) return aShared - bShared;
+
+      const soDiff = sortOrderOf(a) - sortOrderOf(b);
+      if (soDiff !== 0) return soDiff;
 
       const byA = extractYear(map.get(a)?.birthDate);
       const byB = extractYear(map.get(b)?.birthDate);
@@ -164,6 +177,7 @@ export function createHierarchy({
       primaryId: seedId,
       children: childUnits,
       parentUnitId: null,
+      siblingGroupKey: siblingGroupKeyOf(seedId),
       gen,
       depth: 0,
       isRoot: false,
@@ -174,6 +188,7 @@ export function createHierarchy({
       width: 0,
       height: NODE_HEIGHT,
       centerY: 0,
+      subtreeTop: 0,
       subtreeHeight: NODE_HEIGHT,
       memberLayouts: [],
       separators: [],
@@ -245,6 +260,7 @@ export function createHierarchy({
             primaryId: sid,
             children: [],
             parentUnitId: null,
+            siblingGroupKey: siblingGroupKeyOf(sid),
             gen: gens.get(sid) ?? focused.gen,
             depth: 0,
             isRoot: false,
@@ -256,6 +272,7 @@ export function createHierarchy({
             width: 0,
             height: NODE_HEIGHT,
             centerY: 0,
+            subtreeTop: 0,
             subtreeHeight: NODE_HEIGHT,
             memberLayouts: [],
             separators: [],
@@ -264,8 +281,10 @@ export function createHierarchy({
           return u;
         });
 
-        // Sort active root naturally alongside siblings by birth year, then name
+        // Sort active root naturally alongside siblings by persisted sort_order ASC, then birth year, then name
         const siblingsAndRoot = [...siblingEntries, focused].sort((a, b) => {
+          const soDiff = sortOrderOf(a.primaryId) - sortOrderOf(b.primaryId);
+          if (soDiff !== 0) return soDiff;
           const byA = extractYear(map.get(a.primaryId)?.birthDate);
           const byB = extractYear(map.get(b.primaryId)?.birthDate);
           if (byA && byB && byA !== byB) return byA - byB;

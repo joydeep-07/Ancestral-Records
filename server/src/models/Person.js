@@ -28,6 +28,10 @@ const personSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+    sort_order: {
+      type: Number,
+      default: 0,
+    },
     parentIds: [
       {
         type: mongoose.Schema.Types.ObjectId,
@@ -111,7 +115,7 @@ const personSchema = new mongoose.Schema(
   }
 );
 
-personSchema.index({ generationHint: 1, fullName: 1 });
+personSchema.index({ generationHint: 1, sort_order: 1, fullName: 1 });
 personSchema.index({ parentIds: 1 });
 personSchema.index({ spouseIds: 1 });
 

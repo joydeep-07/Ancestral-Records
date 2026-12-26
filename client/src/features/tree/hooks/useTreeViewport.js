@@ -768,6 +768,9 @@ export function useTreeViewport({
 
     // Viewport-scoped single-finger pan, double-tap, and horizontal wheel scrolling
     const onTouchStart = (e) => {
+      if (e.target instanceof Element && e.target.closest('[data-drag-handle="true"]')) {
+        return;
+      }
       if (e.touches.length === 1 && gestureRef.current.mode !== 'pinch') {
         const touch = e.touches[0];
         gestureRef.current = {
@@ -895,7 +898,12 @@ export function useTreeViewport({
 
   const handlePointerDown = (e) => {
     if (e.pointerType === 'touch') return;
-    if (e.target.closest('[data-node-btn="true"]')) return;
+    if (
+      e.target.closest('[data-node-btn="true"]') ||
+      e.target.closest('[data-drag-handle="true"]')
+    ) {
+      return;
+    }
     const vp = viewportRef.current;
     if (!vp) return;
     cancelPanelFit(true);

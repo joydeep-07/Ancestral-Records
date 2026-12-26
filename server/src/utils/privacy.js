@@ -33,6 +33,7 @@ export function serializePersonForUser(personDoc, user) {
     gender: person.gender,
     status: person.status,
     generationHint: person.generationHint ?? 0,
+    sort_order: Number.isFinite(Number(person.sort_order)) ? Number(person.sort_order) : 0,
     parentIds: (person.parentIds || []).map(String),
     spouseIds: (person.spouseIds || []).map(String),
     linkedEmail: canSeeFullEmail

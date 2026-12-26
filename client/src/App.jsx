@@ -26,6 +26,7 @@ export default function App() {
     dataLoading,
     loadWorkspaceData,
     upsertPeople,
+    applySiblingOrder,
     removePerson,
     upsertChecklist,
     removeChecklist,
@@ -214,6 +215,21 @@ export default function App() {
   );
 
   const handleSetRoot = useCallback((id) => setRootPersonId(id ? String(id) : null), []);
+  const handleReorderSiblings = useCallback(
+    async (nextUpdates, prevUpdates) => {
+      applySiblingOrder(nextUpdates);
+      try {
+        const res = await peopleService.reorderSiblings(nextUpdates);
+        if (res?.people?.length) {
+          upsertPeople(res.people);
+        }
+      } catch (err) {
+        applySiblingOrder(prevUpdates);
+        showToast(err.message || 'Could not save sibling order.', 'error');
+      }
+    },
+    [applySiblingOrder, upsertPeople, showToast]
+  );
   const handleSelectPerson = useCallback(
     (p) => setSelectedPersonId(p._id),
     [setSelectedPersonId]
@@ -350,6 +366,7 @@ export default function App() {
               onSetRoot={handleSetRoot}
               onSelectPerson={handleSelectPerson}
               onQuickAdd={handleQuickAdd}
+              onReorderSiblings={handleReorderSiblings}
             />
           ) : activeTab === 'ledger' ? (
             <GenerationLedger
