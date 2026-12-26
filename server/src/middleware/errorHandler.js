@@ -1,4 +1,14 @@
+import { env } from '../config/env.js';
+
 export function errorHandler(err, _req, res, _next) {
+  if (err?.type === 'entity.too.large' || err?.status === 413) {
+    return res.status(413).json({ error: 'Request payload is too large (max 5MB).' });
+  }
+
+  if (err instanceof SyntaxError && err?.status === 400 && 'body' in err) {
+    return res.status(400).json({ error: 'Invalid JSON request body.' });
+  }
+
   if (err?.name === 'CastError') {
     return res.status(400).json({ error: 'Invalid identifier format.' });
   }
@@ -21,7 +31,7 @@ export function errorHandler(err, _req, res, _next) {
   if (err?.code === 'EAUTH' || err?.responseCode === 535) {
     return res.status(502).json({
       error:
-        'Email server rejected login (SMTP 535). Verify SMTP_USER and generate a fresh 16-character Gmail App Password for that exact account in server/.env.',
+        'Email delivery failed: SMTP authentication was rejected. Please verify the mail server credentials.',
     });
   }
 
@@ -29,16 +39,25 @@ export function errorHandler(err, _req, res, _next) {
     err?.code === 'ENOTFOUND' ||
     err?.code === 'EBADNAME' ||
     err?.code === 'ECONNECTION' ||
-    err?.code === 'ESOCKET'
+    err?.code === 'ESOCKET' ||
+    err?.code === 'ETIMEDOUT'
   ) {
     return res.status(502).json({
-      error:
-        'Could not connect to the SMTP server. Check SMTP_HOST (e.g. smtp.gmail.com) and SMTP_PORT (587) in server/.env, then restart the server.',
+      error: 'Email delivery service is temporarily unavailable. Please try again shortly.',
     });
   }
 
-  console.error('[Server Error]', err);
-  return res.status(err?.statusCode || 500).json({
-    error: err?.message || 'An unexpected server error occurred.',
+  const statusCode = err?.statusCode || err?.status || 500;
+  if (statusCode >= 500) {
+    console.error('[Server Error]', env.isProd ? err?.message || err : err);
+    return res.status(statusCode).json({
+      error: env.isProd
+        ? 'An unexpected server error occurred.'
+        : err?.message || 'An unexpected server error occurred.',
+    });
+  }
+
+  return res.status(statusCode).json({
+    error: err?.message || 'Request could not be processed.',
   });
 }

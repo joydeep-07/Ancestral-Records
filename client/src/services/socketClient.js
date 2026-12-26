@@ -1,4 +1,5 @@
 import { io } from 'socket.io-client';
+import { SOCKET_URL, getAuthToken } from './apiClient.js';
 
 const MAX_SEEN_EVENTS = 250;
 const seenEventIds = new Set();
@@ -30,9 +31,12 @@ export function clearSeenEvents() {
 
 export function getSocket() {
   if (!socketInstance) {
-    const url = import.meta.env.VITE_SOCKET_URL || undefined;
-    socketInstance = io(url, {
+    socketInstance = io(SOCKET_URL, {
       withCredentials: true,
+      auth: (cb) => {
+        const token = getAuthToken();
+        cb(token ? { token } : {});
+      },
       autoConnect: false,
       transports: ['websocket', 'polling'],
       reconnection: true,

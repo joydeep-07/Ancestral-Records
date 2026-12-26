@@ -14,6 +14,13 @@ export async function exportJson(req, res, next) {
 
 export async function importJson(req, res, next) {
   try {
+    const replaceExisting = Boolean(req.body?.replaceExisting);
+    if (replaceExisting && req.user.role !== 'admin') {
+      return res.status(403).json({
+        error: 'Only admins can replace existing family archive data.',
+      });
+    }
+
     const existingCount = await Person.countDocuments();
     if (req.user.role !== 'admin' && existingCount > 0) {
       return res.status(403).json({
@@ -27,11 +34,14 @@ export async function importJson(req, res, next) {
     if (!rawPeople) {
       return res.status(400).json({ error: 'Invalid backup format: "people" array is required.' });
     }
+    if (rawPeople.length > 5000 || rawChecklists.length > 5000) {
+      return res.status(400).json({ error: 'Backup file exceeds maximum supported record limit (5,000).' });
+    }
 
     const result = await importArchiveData({
       rawPeople,
       rawChecklists,
-      replaceExisting: Boolean(req.body?.replaceExisting),
+      replaceExisting,
       user: req.user,
     });
 

@@ -3,9 +3,8 @@ import { requireAuth } from '../middleware/auth.js';
 import { exportJson, importJson } from '../controllers/dataController.js';
 
 const router = express.Router();
-router.use(requireAuth);
 
-router.get('/export/json', exportJson);
-router.post('/import/json', importJson);
+router.get('/export/json', requireAuth, exportJson);
+router.post('/import/json', requireAuth, importJson);
 
 export default router;

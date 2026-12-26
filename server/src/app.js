@@ -3,7 +3,8 @@ import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
-import { env } from './config/env.js';
+import { env, isOriginAllowed } from './config/env.js';
+import { isDbConnected } from './config/db.js';
 import authRoutes from './routes/auth.js';
 import peopleRoutes from './routes/people.js';
 import checklistRoutes from './routes/checklists.js';
@@ -15,22 +16,43 @@ export function createApp() {
   const app = express();
 
   app.set('trust proxy', 1);
-  app.use(helmet());
+  app.disable('x-powered-by');
   app.use(
-    cors({
-      origin: (origin, callback) => {
-        if (!origin) return callback(null, true);
-        if (origin === env.clientUrl) return callback(null, true);
-        if (!env.isProd && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
-          return callback(null, true);
-        }
-        return callback(new Error('Not allowed by CORS'));
-      },
-      credentials: true,
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
     })
   );
+
+  const corsOptions = {
+    origin: (origin, callback) => {
+      if (isOriginAllowed(origin)) return callback(null, true);
+      const err = new Error('Not allowed by CORS.');
+      err.statusCode = 403;
+      return callback(err);
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    optionsSuccessStatus: 204,
+  };
+
+  app.use(cors(corsOptions));
   app.use(express.json({ limit: '5mb' }));
+  app.use(express.urlencoded({ extended: true, limit: '5mb' }));
   app.use(cookieParser());
+
+  // Lightweight health check endpoint for Render (before rate limiter)
+  app.get('/api/health', (_req, res) => {
+    const dbConnected = isDbConnected();
+    res.status(dbConnected ? 200 : 503).json({
+      ok: dbConnected,
+      status: dbConnected ? 'healthy' : 'degraded',
+      service: 'ancestral-records-api',
+      database: dbConnected ? 'connected' : 'disconnected',
+      environment: env.nodeEnv,
+      uptimeSeconds: Math.round(process.uptime()),
+    });
+  });
 
   // Global gentle API limiter
   app.use(
@@ -43,10 +65,6 @@ export function createApp() {
       message: { error: 'Too many requests. Please slow down.' },
     })
   );
-
-  app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, service: 'family-tree-api' });
-  });
 
   app.use('/api/auth', authRoutes);
   app.use('/api/people', peopleRoutes);

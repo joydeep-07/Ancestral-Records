@@ -171,6 +171,7 @@ export async function verifyOtp(req, res, next) {
 
     return res.json({
       ok: true,
+      token,
       user: formatUserPayload(user, linkedPerson),
     });
   } catch (err) {

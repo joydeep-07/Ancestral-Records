@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { authService } from '../services/index.js';
+import { clearAuthToken } from '../services/apiClient.js';
 import { disconnectSocket } from '../services/socketClient.js';
 
 const AuthContext = createContext(null);
@@ -13,7 +14,10 @@ export function AuthProvider({ children }) {
       const data = await authService.getMe();
       setUser(data.user || null);
       return data.user || null;
-    } catch {
+    } catch (err) {
+      if (err?.status === 401) {
+        clearAuthToken();
+      }
       setUser(null);
       return null;
     } finally {
@@ -28,6 +32,8 @@ export function AuthProvider({ children }) {
   const logout = useCallback(async () => {
     try {
       await authService.logout();
+    } catch {
+      clearAuthToken();
     } finally {
       disconnectSocket();
       setUser(null);

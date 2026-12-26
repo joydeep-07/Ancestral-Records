@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { Server } from 'socket.io';
-import { env } from '../config/env.js';
+import { isOriginAllowed } from '../config/env.js';
 import { User } from '../models/User.js';
 import { AUTH_COOKIE_NAME, verifySessionToken } from '../utils/auth.js';
 import { serializePersonForUser } from '../utils/privacy.js';
@@ -25,15 +25,6 @@ function parseCookies(header = '') {
     }
   }
   return cookies;
-}
-
-function isOriginAllowed(origin) {
-  if (!origin) return true;
-  if (origin === env.clientUrl) return true;
-  if (!env.isProd && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
-    return true;
-  }
-  return false;
 }
 
 function withMeta(payload) {

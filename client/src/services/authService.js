@@ -1,4 +1,4 @@
-import { apiRequest } from './apiClient.js';
+import { apiRequest, clearAuthToken, setAuthToken } from './apiClient.js';
 
 export const authService = {
   requestOtp: (email) =>
@@ -6,12 +6,23 @@ export const authService = {
       method: 'POST',
       body: JSON.stringify({ email }),
     }),
-  verifyOtp: (email, code) =>
-    apiRequest('/api/auth/verify-otp', {
+  verifyOtp: async (email, code) => {
+    const data = await apiRequest('/api/auth/verify-otp', {
       method: 'POST',
       body: JSON.stringify({ email, code }),
-    }),
-  logout: () => apiRequest('/api/auth/logout', { method: 'POST' }),
+    });
+    if (data?.token) {
+      setAuthToken(data.token);
+    }
+    return data;
+  },
+  logout: async () => {
+    try {
+      return await apiRequest('/api/auth/logout', { method: 'POST' });
+    } finally {
+      clearAuthToken();
+    }
+  },
   getMe: () => apiRequest('/api/auth/me'),
   completeOnboarding: (payload) =>
     apiRequest('/api/auth/onboarding', {

@@ -382,6 +382,12 @@ export async function invitePersonEmail(req, res, next) {
       });
     }
 
+    if (!(await canEditPerson(req.user, person))) {
+      return res.status(403).json({
+        error: 'You only have permission to link emails on your own profile, immediate relatives, or records you created.',
+      });
+    }
+
     const resolved = await resolveLinkedEmailStatus(email, {
       invalidMessage: 'Please enter a valid email address.',
       excludePersonId: person._id,

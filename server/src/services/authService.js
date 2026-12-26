@@ -51,6 +51,10 @@ export async function autoLinkUserToPerson(user) {
     return matched;
   }
 
+  if (user.isModified('personId')) {
+    await user.save();
+  }
+
   return null;
 }
 

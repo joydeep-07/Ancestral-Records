@@ -13,23 +13,48 @@ dotenv.config({
 dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
 
 const nodeEnv = process.env.NODE_ENV || 'development';
+const isProd = nodeEnv === 'production';
+
+function normalizeOrigin(url) {
+  return String(url || '').trim().replace(/\/+$/, '');
+}
+
+const rawClientUrls = process.env.CLIENT_URL || (isProd ? '' : 'http://localhost:5173');
+const allowedOrigins = rawClientUrls
+  .split(',')
+  .map(normalizeOrigin)
+  .filter(Boolean);
+
+const mongoUri = (process.env.MONGODB_URI || '').trim() || (isProd ? '' : 'mongodb://127.0.0.1:27017/family_tree');
+const jwtSecret = (process.env.JWT_SECRET || '').trim() || (isProd ? '' : 'dev_only_change_this_secret');
 
 export const env = {
   nodeEnv,
-  isProd: nodeEnv === 'production',
+  isProd,
   port: Number(process.env.PORT) || 5000,
-  mongoUri: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/family_tree',
-  jwtSecret: process.env.JWT_SECRET || (nodeEnv === 'production' ? '' : 'dev_only_change_this_secret'),
-  clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+  mongoUri,
+  jwtSecret,
+  clientUrl: allowedOrigins[0] || (isProd ? '' : 'http://localhost:5173'),
+  allowedOrigins,
   smtp: {
     host: (process.env.SMTP_HOST || '').trim(),
     port: Number(process.env.SMTP_PORT) || 587,
     secure: String(process.env.SMTP_SECURE || 'false').toLowerCase() === 'true',
     user: (process.env.SMTP_USER || '').trim(),
     pass: (process.env.SMTP_PASS || '').replace(/\s+/g, ''),
-    from: (process.env.EMAIL_FROM || 'Family Tree <no-reply@example.com>').trim(),
+    from: (process.env.EMAIL_FROM || 'Ancestral Records <no-reply@example.com>').trim(),
   },
 };
+
+export function isOriginAllowed(origin) {
+  if (!origin) return true;
+  const normalized = normalizeOrigin(origin);
+  if (env.allowedOrigins.includes(normalized)) return true;
+  if (!env.isProd && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(normalized)) {
+    return true;
+  }
+  return false;
+}
 
 export function hasSmtpConfig() {
   return Boolean(
@@ -43,4 +68,10 @@ export function hasSmtpConfig() {
 
 if (env.isProd && !env.jwtSecret) {
   throw new Error('JWT_SECRET environment variable must be set in production.');
+}
+if (env.isProd && !env.mongoUri) {
+  throw new Error('MONGODB_URI environment variable must be set in production.');
+}
+if (env.isProd && env.allowedOrigins.length === 0) {
+  throw new Error('CLIENT_URL environment variable must be set in production.');
 }

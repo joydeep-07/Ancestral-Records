@@ -7,7 +7,7 @@ export async function requireAuth(req, res, next) {
     const authHeader = req.headers.authorization;
     const bearerToken =
       authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
-    const token = cookieToken || bearerToken;
+    const token = bearerToken || cookieToken;
 
     if (!token) {
       return res.status(401).json({ error: 'Authentication required.' });
