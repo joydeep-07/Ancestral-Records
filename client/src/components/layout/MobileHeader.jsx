@@ -4,21 +4,19 @@ import ThemeToggle from '../common/ThemeToggle.jsx';
 export default function MobileHeader({ open, onToggle, onAddPerson }) {
   return (
     <header className="md:hidden sticky top-0 z-30 h-14 bg-transparent border-b border-[var(--border-secondary)] px-3 flex items-center justify-between gap-2">
-      <div className="flex items-center gap-2.5 min-w-0">
+      <div className="flex items-center gap-0 min-w-0">
         <button
           type="button"
           onClick={onToggle}
           aria-label={open ? 'Close navigation menu' : 'Open navigation menu'}
           aria-expanded={open}
-          className="w-9 h-9 rounded-sm bg-[var(--bg-surface)] border border-[var(--border-primary)] text-[var(--text-primary)] flex items-center justify-center shrink-0 cursor-pointer"
+          className="w-9 h-9 text-[var(--text-primary)] flex items-center justify-center shrink-0 cursor-pointer"
         >
-          <Menu className="w-4 h-4" />
+          <Menu size={16} />
         </button>
-        <div className="w-7 h-7 rounded-sm bg-[var(--bg-elevated)] border border-[var(--border-primary)] text-[var(--text-primary)] flex items-center justify-center shrink-0">
-          <TreePine className="w-3.5 h-3.5" />
-        </div>
+       
         <span className="font-display text-sm font-semibold tracking-tight text-[var(--text-primary)] truncate">
-          Family Tree
+         Ancestral Record
         </span>
       </div>
 
