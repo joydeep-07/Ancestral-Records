@@ -16,8 +16,14 @@ const MIN_SCALE = 0.2;
 const MAX_SCALE = 2.0;
 const MAX_FIT_SCALE = 1.06;
 const DEFAULT_FULL_TREE_SCALE = 0.5;
+const DEFAULT_MOBILE_SCALE = 0.5;
+const MOBILE_PHONE_MEDIA_QUERY = '(max-width: 639px)';
 const STAGE_ZOOM_TRANSITION = 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)';
 const TAP_SLOP_PX = 6;
+
+function isMobilePhoneViewport() {
+  return typeof window !== 'undefined' && Boolean(window.matchMedia?.(MOBILE_PHONE_MEDIA_QUERY).matches);
+}
 
 function clampScale(value) {
   return Math.max(MIN_SCALE, Math.min(MAX_SCALE, value));
@@ -66,13 +72,14 @@ function computeDefaultTransform(
   viewportHeight,
   isFullTree
 ) {
-  if (isFullTree) {
+  const isMobile = isMobilePhoneViewport();
+  if (isFullTree || isMobile) {
     return computeCenteredTransform(
       layoutWidth,
       layoutHeight,
       viewportWidth,
       viewportHeight,
-      DEFAULT_FULL_TREE_SCALE
+      isMobile ? DEFAULT_MOBILE_SCALE : DEFAULT_FULL_TREE_SCALE
     );
   }
   return computeFitTransform(layoutWidth, layoutHeight, viewportWidth, viewportHeight);
@@ -105,7 +112,11 @@ export function useTreeViewport({
   const suppressTapRef = useRef(false);
   const layoutSizeRef = useRef({ width: layout.width, height: layout.height });
   const handleDoubleTapRef = useRef(null);
-  const initialScale = layout.activeRootId ? 0.95 : DEFAULT_FULL_TREE_SCALE;
+  const initialScale = isMobilePhoneViewport()
+    ? DEFAULT_MOBILE_SCALE
+    : layout.activeRootId
+      ? 0.95
+      : DEFAULT_FULL_TREE_SCALE;
   const currentScaleRef = useRef(initialScale);
 
   layoutSizeRef.current = { width: layout.width, height: layout.height };
